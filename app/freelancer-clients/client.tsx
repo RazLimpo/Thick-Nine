@@ -93,6 +93,15 @@ function getAuthHeaders(): Record<string, string> {
   return headers;
 }
 
+function getMyUserId(): string {
+  if (typeof window === "undefined") return "";
+  return (
+    localStorage.getItem("userId") ||
+    localStorage.getItem("id") ||
+    ""
+  ).trim();
+}
+
 function formatMoney(n: number): string {
   return `$${Number(n || 0).toLocaleString(undefined, {
     minimumFractionDigits: 0,
@@ -401,6 +410,10 @@ export default function FreelancerClientsClient() {
     flag: "isFriend" | "isSaved" | "isBlocked",
     current: boolean
   ) => {
+    if (String(clientId) === getMyUserId()) {
+      showToast("These actions only apply to other clients.", "error");
+      return;
+    }
     const next = !current;
     const rel = await patchRelation(clientId, { [flag]: next });
     if (!rel) return;
@@ -440,6 +453,13 @@ export default function FreelancerClientsClient() {
 
   const messageClient = async () => {
     if (!detail?.client?._id) return;
+    if (String(detail.client._id) === getMyUserId()) {
+      showToast(
+        "You cannot message yourself. Test with a different client account.",
+        "error"
+      );
+      return;
+    }
     setMessaging(true);
     try {
       const res = await fetch("/api/messages/conversations", {
@@ -797,25 +817,58 @@ export default function FreelancerClientsClient() {
                         )}
                       </p>
                       <p>
-                        <Link
-                          href={`/client-profile/${detail.client?._id || ""}`}
-                          className="fcm-full-profile-link"
-                        >
-                          <i className="fas fa-external-link-alt" /> Open full
-                          public profile
-                        </Link>
+                        {detail.client?._id ? (
+                          <Link
+                            href={`/client-profile/${detail.client._id}`}
+                            className="fcm-full-profile-link"
+                            title="Open public client profile"
+                          >
+                            <i className="fas fa-external-link-alt" /> Open full
+                            public profile
+                          </Link>
+                        ) : (
+                          <span className="fcm-muted">
+                            Profile link unavailable (missing client id)
+                          </span>
+                        )}
                       </p>
+                      {(() => {
+                        const cid = String(detail.client?._id || "");
+                        const isSelf =
+                          !!cid && cid === getMyUserId();
+                        return (
                       <div className="fcm-detail-actions">
+                        {isSelf && (
+                          <p className="fcm-self-hint">
+                            This is your own account (role switch). Messaging and
+                            social actions apply to other clients only.
+                          </p>
+                        )}
                         <button
                           type="button"
                           className="fcm-btn primary"
-                          disabled={messaging || detail.relation.isBlocked}
-                          title={
-                            detail.relation.isBlocked
-                              ? "Unblock to message"
-                              : "Open chat on platform"
+                          disabled={
+                            messaging ||
+                            detail.relation.isBlocked ||
+                            isSelf
                           }
-                          onClick={messageClient}
+                          title={
+                            isSelf
+                              ? "You cannot message yourself"
+                              : detail.relation.isBlocked
+                                ? "Unblock to message"
+                                : "Open chat on platform"
+                          }
+                          onClick={() => {
+                            if (isSelf) {
+                              showToast(
+                                "You cannot message yourself. Use another account as the client to test.",
+                                "error"
+                              );
+                              return;
+                            }
+                            messageClient();
+                          }}
                         >
                           <i className="fas fa-comment-dots" />{" "}
                           {messaging ? "Opening…" : "Message client"}
@@ -826,17 +879,27 @@ export default function FreelancerClientsClient() {
                             detail.relation.isFriend ? " on" : ""
                           }`}
                           title={
-                            detail.relation.isFriend
-                              ? "Remove friend"
-                              : "Mark as friend"
+                            isSelf
+                              ? "You cannot friend yourself"
+                              : detail.relation.isFriend
+                                ? "Remove from friends list"
+                                : "Mark as friend (private CRM flag)"
                           }
-                          onClick={() =>
+                          disabled={isSelf}
+                          onClick={() => {
+                            if (isSelf) {
+                              showToast(
+                                "You cannot mark yourself as a friend.",
+                                "error"
+                              );
+                              return;
+                            }
                             toggleFlag(
                               detail.client!._id,
                               "isFriend",
                               detail.relation.isFriend
-                            )
-                          }
+                            );
+                          }}
                         >
                           <i className="fas fa-user-friends" />
                         </button>
@@ -846,15 +909,27 @@ export default function FreelancerClientsClient() {
                             detail.relation.isSaved ? " on-heart" : ""
                           }`}
                           title={
-                            detail.relation.isSaved ? "Unsave" : "Save client"
+                            isSelf
+                              ? "You cannot save yourself"
+                              : detail.relation.isSaved
+                                ? "Unsave client"
+                                : "Save client (private list)"
                           }
-                          onClick={() =>
+                          disabled={isSelf}
+                          onClick={() => {
+                            if (isSelf) {
+                              showToast(
+                                "You cannot save your own profile here.",
+                                "error"
+                              );
+                              return;
+                            }
                             toggleFlag(
                               detail.client!._id,
                               "isSaved",
                               detail.relation.isSaved
-                            )
-                          }
+                            );
+                          }}
                         >
                           <i
                             className={
@@ -870,19 +945,33 @@ export default function FreelancerClientsClient() {
                             detail.relation.isBlocked ? " on-block" : ""
                           }`}
                           title={
-                            detail.relation.isBlocked ? "Unblock" : "Block"
+                            isSelf
+                              ? "You cannot block yourself"
+                              : detail.relation.isBlocked
+                                ? "Unblock"
+                                : "Block client"
                           }
-                          onClick={() =>
+                          disabled={isSelf}
+                          onClick={() => {
+                            if (isSelf) {
+                              showToast(
+                                "You cannot block yourself.",
+                                "error"
+                              );
+                              return;
+                            }
                             toggleFlag(
                               detail.client!._id,
                               "isBlocked",
                               detail.relation.isBlocked
-                            )
-                          }
+                            );
+                          }}
                         >
                           <i className="fas fa-ban" />
                         </button>
                       </div>
+                        );
+                      })()}
                     </div>
                   </div>
 
