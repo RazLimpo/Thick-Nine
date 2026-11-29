@@ -1,5 +1,5 @@
 /* service-details.css */
-/* Unique modern aesthetic: deep indigo accents, soft shadows, generous spacing */
+/* Unique modern aesthetic: deep indigo accents, soft shadows, generous spacing — nothing like Fiverr */
 
 :root {
   --primary: #d96464;     /* Indigo */
@@ -123,87 +123,49 @@
 .gallery-section {
   margin-bottom: 60px;
 }
-
-/* styles/pages/service-details.css */
-
-/* Main gallery frame */
 .main-image-wrapper {
   border-radius: 16px;
   overflow: hidden;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 20px 40px rgba(0,0,0,0.08);
   margin-bottom: 16px;
+  /* Fixed frame — stops layout jump when rotating images */
   width: 100%;
   height: 420px;
   max-height: 55vh;
   background: #e2e8f0;
   position: relative;
-  isolation: isolate;
 }
-
-/* Blurred background fills the unused space */
-.main-image-blur {
-  object-fit: cover !important;
-  object-position: center center !important;
-  filter: blur(22px);
-  transform: scale(1.12);
-  opacity: 0.55;
-  z-index: 0;
-  pointer-events: none;
-}
-
-/* Original image: always show the complete image */
 .main-image {
-  object-fit: contain !important;
-  object-position: center center !important;
-  z-index: 1;
+  object-fit: cover !important;
+  object-position: center !important;
 }
-
-/* Maintain Next.js image dimensions */
 .main-image-wrapper > span,
 .main-image-wrapper > img,
 .main-image-wrapper img {
   width: 100% !important;
   height: 100% !important;
 }
-
 @media (max-width: 768px) {
   .main-image-wrapper {
       height: 260px;
       max-height: 40vh;
   }
 }
-
 .thumbnail-strip {
   display: flex;
   gap: 12px;
   overflow-x: auto;
   padding-bottom: 8px;
 }
-/* styles/pages/service-details.css */
 .thumbnail {
   width: 120px;
   height: 80px;
-  flex: 0 0 120px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  box-sizing: border-box;
-  background: #f1f5f9;
+  object-fit: cover;
   border-radius: 10px;
   cursor: pointer;
   border: 3px solid transparent;
   transition: all 0.2s;
 }
-
-.thumbnail img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain !important;
-  display: block;
-  border-radius: 6px;
-}
-
 .thumbnail.active {
   border-color: var(--primary);
   transform: scale(1.05);
@@ -1289,4 +1251,33 @@ scroll-margin-top: calc(var(--header-height, 72px) + 24px);
 .packages-section {
   scroll-margin-top: calc(var(--header-height, 64px) + 16px);
 }
+}
+
+
+/* Request custom offer (order card) */
+.btn-request-custom {
+display: flex;
+align-items: center;
+justify-content: center;
+gap: 8px;
+width: 100%;
+margin-top: 10px;
+padding: 12px 16px;
+border-radius: 12px;
+border: 1.5px solid #e2e8f0;
+background: #fff;
+color: #334155;
+font-weight: 600;
+font-size: 0.9rem;
+cursor: pointer;
+transition: border-color 0.2s, color 0.2s, background 0.2s;
+}
+.btn-request-custom:hover:not(:disabled) {
+border-color: var(--primary-color, #a10419);
+color: var(--primary-color, #a10419);
+background: #fffafa;
+}
+.btn-request-custom:disabled {
+opacity: 0.55;
+cursor: not-allowed;
 }

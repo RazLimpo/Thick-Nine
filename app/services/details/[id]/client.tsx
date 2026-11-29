@@ -433,7 +433,58 @@ export default function ServiceDetailsClient({
   };
 
 
+  /** Buyer asks seller for a custom offer → opens/creates DM with a clear request */
+  const requestCustomOffer = async () => {
+    if (!sellerId) {
+      showToast("Seller profile is unavailable.", "error");
+      return;
+    }
+    if (isOwner) {
+      showToast("You can't request a custom offer on your own service.", "info");
+      return;
+    }
+    const token =
+      typeof window !== "undefined" ? localStorage.getItem("token") : null;
+    if (!token) {
+      showToast("Please log in to request a custom offer.", "info");
+      router.push("/?auth=login");
+      return;
+    }
+    setMessaging(true);
+    try {
+      const res = await fetch("/api/messages/conversations", {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          ...getAuthHeaders(),
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          recipientId: sellerId,
+          serviceId: serviceId || undefined,
+          initialMessage:
+            `Hi! I'd like a custom offer for "${service.title || "your service"}". ` +
+            "My requirements / budget / deadline: (please fill in).",
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast(data.message || "Could not start a conversation.", "error");
+        return;
+      }
+      const cid = data.conversationId || data.conversation?._id;
+      showToast("Chat opened — describe what you need for a custom offer.", "success");
+      if (cid) router.push(`/messages?c=${cid}`);
+      else router.push("/messages");
+    } catch {
+      showToast("Network error. Please try again.", "error");
+    } finally {
+      setMessaging(false);
+    }
+  };
+
   const handleToggleFavorite = async () => {
+
     if (!serviceId) {
       showToast("Service unavailable.", "error");
       return;
@@ -1165,12 +1216,32 @@ export default function ServiceDetailsClient({
                 type="button"
                 className="btn-contact-seller btn-contact-seller--block"
                 onClick={contactSeller}
-                disabled={messaging || !sellerId}
-                title="Contact me"
+                disabled={messaging || !sellerId || isOwner === true}
+                title={
+                  isOwner
+                    ? "You can't message yourself"
+                    : "Contact me"
+                }
                 aria-label="Contact me"
               >
                 <i className="fas fa-envelope" />{" "}
                 {messaging ? "Opening…" : "Contact me"}
+              </button>
+
+              <button
+                type="button"
+                className="btn-request-custom"
+                onClick={requestCustomOffer}
+                disabled={messaging || !sellerId || isOwner === true || isPaused}
+                title={
+                  isOwner
+                    ? "Not available on your own service"
+                    : isPaused
+                      ? "Service is paused"
+                      : "Ask the seller for a custom-priced offer"
+                }
+              >
+                <i className="fas fa-file-invoice-dollar" /> Request custom offer
               </button>
 
               <button
