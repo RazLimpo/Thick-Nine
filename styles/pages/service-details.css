@@ -265,6 +265,10 @@
 }
 
 /* Packages */
+.packages-section {
+margin-top: 40px;
+}
+
 .packages-section h2 { font-size: 1.6rem; margin-bottom: 24px; }
 .packages-grid {
   display: grid;
