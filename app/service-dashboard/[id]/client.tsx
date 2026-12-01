@@ -711,10 +711,27 @@ export default function ServiceDashboardClient({
   };
 
   /* ---------- custom offer ---------- */
+  /** Prefer: ?buyerId= URL → open conversation → order buyer */
   const openOfferModal = () => {
-    // Prefill buyer from first order if available
-    const firstBuyer = orders.find((o) => o.buyer?._id)?.buyer?._id || "";
-    setOfferBuyerId(firstBuyer || "");
+    let prefill = "";
+    try {
+      if (typeof window !== "undefined") {
+        const q = new URLSearchParams(window.location.search);
+        prefill = (q.get("buyerId") || q.get("clientId") || "").trim();
+      }
+    } catch {
+      /* ignore */
+    }
+    if (!prefill) {
+      const fromChat = conversations.find((c) => c.otherUser?._id)?.otherUser
+        ?._id;
+      if (fromChat) prefill = String(fromChat);
+    }
+    if (!prefill) {
+      const fromOrder = orders.find((o) => o.buyer?._id)?.buyer?._id;
+      if (fromOrder) prefill = String(fromOrder);
+    }
+    setOfferBuyerId(prefill);
     setOfferTitle(service?.title ? `Custom: ${service.title}` : "Custom offer");
     setOfferDescription("");
     setOfferPrice(
@@ -728,7 +745,9 @@ export default function ServiceDashboardClient({
 
   const sendCustomOffer = async () => {
     if (!offerBuyerId.trim()) {
-      alert("Enter the buyer’s user ID (from an order on this service).");
+      alert(
+        "Select a buyer from chats/orders or paste their user ID."
+      );
       return;
     }
     if (!offerTitle.trim()) {
@@ -2360,35 +2379,62 @@ export default function ServiceDashboardClient({
           {modalMode === "offer" && (
             <div className="action-section">
               <p style={{ fontSize: "0.85rem", color: "#666", marginTop: 0 }}>
-                Sends a priced custom offer to a buyer and posts it in your DM
-                thread. Prefer a buyer ID from an order on this service.
+                Sends a priced custom offer and posts it in that buyer’s DM.
+                Prefer someone from an open chat or a recent order.
               </p>
               <div className="input-group" style={{ marginBottom: 12 }}>
                 <label style={{ fontWeight: 600, display: "block", marginBottom: 6 }}>
-                  Buyer user ID
+                  Buyer
                 </label>
-                <input
-                  type="text"
-                  value={offerBuyerId}
-                  onChange={(e) => setOfferBuyerId(e.target.value)}
-                  placeholder="MongoDB user id of the client"
-                  style={{
-                    width: "100%",
-                    padding: "10px 12px",
-                    borderRadius: 10,
-                    border: "1.5px solid #eee",
-                  }}
-                />
-                {orders.filter((o) => o.buyer?._id).length > 0 && (
+                {conversations.some((c) => c.otherUser?._id) && (
                   <select
                     style={{
                       width: "100%",
-                      marginTop: 8,
+                      marginBottom: 8,
                       padding: "8px 10px",
                       borderRadius: 8,
                       border: "1.5px solid #eee",
                     }}
-                    defaultValue=""
+                    value={
+                      conversations.some(
+                        (c) => String(c.otherUser?._id) === String(offerBuyerId)
+                      )
+                        ? offerBuyerId
+                        : ""
+                    }
+                    onChange={(e) => {
+                      if (e.target.value) setOfferBuyerId(e.target.value);
+                    }}
+                  >
+                    <option value="">Pick from open conversations…</option>
+                    {conversations
+                      .filter((c) => c.otherUser?._id)
+                      .map((c) => (
+                        <option key={c._id} value={String(c.otherUser!._id)}>
+                          {c.otherUser?.name || "Client"}
+                          {c.lastMessage
+                            ? ` — ${String(c.lastMessage).slice(0, 32)}`
+                            : ""}
+                        </option>
+                      ))}
+                  </select>
+                )}
+                {orders.filter((o) => o.buyer?._id).length > 0 && (
+                  <select
+                    style={{
+                      width: "100%",
+                      marginBottom: 8,
+                      padding: "8px 10px",
+                      borderRadius: 8,
+                      border: "1.5px solid #eee",
+                    }}
+                    value={
+                      orders.some(
+                        (o) => String(o.buyer?._id) === String(offerBuyerId)
+                      )
+                        ? offerBuyerId
+                        : ""
+                    }
                     onChange={(e) => {
                       if (e.target.value) setOfferBuyerId(e.target.value);
                     }}
@@ -2398,11 +2444,23 @@ export default function ServiceDashboardClient({
                       .filter((o) => o.buyer?._id)
                       .map((o) => (
                         <option key={o._id} value={o.buyer!._id!}>
-                          {o.buyer?.name || "Client"} ({o.buyer?._id})
+                          {o.buyer?.name || "Client"} · order
                         </option>
                       ))}
                   </select>
                 )}
+                <input
+                  type="text"
+                  value={offerBuyerId}
+                  onChange={(e) => setOfferBuyerId(e.target.value)}
+                  placeholder="Or paste buyer user ID"
+                  style={{
+                    width: "100%",
+                    padding: "10px 12px",
+                    borderRadius: 10,
+                    border: "1.5px solid #eee",
+                  }}
+                />
               </div>
               <div className="input-group" style={{ marginBottom: 12 }}>
                 <label style={{ fontWeight: 600, display: "block", marginBottom: 6 }}>
