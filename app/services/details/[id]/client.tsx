@@ -805,18 +805,13 @@ export default function ServiceDetailsClient({
             >
               
               
-<div className="main-image-wrapper">
-  {/* Blurred background fills the gallery frame */}
-  <Image
-    src={images[activeImageIndex]}
-    alt=""
-    fill
-    aria-hidden="true"
-    className="main-image-blur"
-    sizes="(max-width: 1024px) 100vw, 720px"
-  />
-
-  {/* Original image remains fully visible and uncropped */}
+<div
+  className="main-image-wrapper"
+  style={{
+    // One network load: blur is CSS background; Image is the sharp layer
+    backgroundImage: `url("${String(images[activeImageIndex]).replace(/"/g, "")}")`,
+  }}
+>
   <Image
     id="main-image"
     src={images[activeImageIndex]}
