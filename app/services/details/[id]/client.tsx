@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Service, ServicePackage, ServiceAddon } from "@/types/service";
 import { useServiceFavorites } from "@/hooks/useServiceFavorites";
+import "@/styles/pages/service-public-preview.css";
 import "@/styles/pages/service-details.css";
 
 type PackageKey = "basic" | "standard" | "premium";
