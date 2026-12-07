@@ -230,6 +230,14 @@
   cursor: not-allowed;
 }
 
+/* Gap between Request custom offer and Continue */
+.order-card .btn-request-custom {
+  margin-bottom: 12px;
+}
+.order-card .btn-continue {
+  margin-top: 0;
+}
+
 /* Favourite + Share */
 .service-quick-actions {
   display: flex;

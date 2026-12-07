@@ -32,6 +32,13 @@ function getAddonPrice(addon: ServiceAddon): number {
   return Number.isFinite(n) ? n : 0;
 }
 
+function getAddonDesc(addon: ServiceAddon): string {
+  const anyAddon = addon as ServiceAddon & { description?: string };
+  const d = (anyAddon.desc || anyAddon.description || "").trim();
+  return d;
+}
+
+
 /** Badge always shows the tier (BASIC / STANDARD / PREMIUM), not free-form title */
 function tierLabel(key: PackageKey | string): string {
   return String(key || "").toUpperCase();
@@ -1079,6 +1086,7 @@ export default function ServiceDetailsClient({
                 <div className="addons-list" id="addons-list">
                   {addons.map((addon, index) => {
                     const checked = selectedAddonIndexes.has(index);
+                    const desc = getAddonDesc(addon);
                     return (
                       <label key={`addon-${index}`} className="addon-item">
                         <input
@@ -1086,7 +1094,12 @@ export default function ServiceDetailsClient({
                           checked={checked}
                           onChange={() => toggleAddon(index)}
                         />
-                        <span>{getAddonLabel(addon)}</span>
+                        <div className="addon-item-body">
+                          <span className="addon-item-label">{getAddonLabel(addon)}</span>
+                          {desc ? (
+                            <small className="addon-item-desc">{desc}</small>
+                          ) : null}
+                        </div>
                         <span className="addon-price">
                           +${getAddonPrice(addon)}
                         </span>
