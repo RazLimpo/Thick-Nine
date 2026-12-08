@@ -32,25 +32,6 @@
     box-sizing: border-box;
   }
   
-  .jd-breadcrumb {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-    font-size: 0.82rem;
-    color: var(--jd-muted);
-    margin-bottom: 1rem;
-  }
-  
-  .jd-breadcrumb a {
-    color: var(--jd-muted);
-    text-decoration: none;
-    font-weight: 500;
-  }
-  
-  .jd-breadcrumb a:hover {
-    color: var(--jd-primary);
-  }
   
   .jd-grid {
     display: grid;

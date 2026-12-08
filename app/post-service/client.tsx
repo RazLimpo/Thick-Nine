@@ -1480,13 +1480,18 @@ const categoryText =
           )}
         </div>
 
-
 {viewMode === "preview" && (
   <div id="live-preview-wrapper" className="service-details-main" style={{ background: "#fff" }}>
     <div className="preview-container">
       {/* Breadcrumb */}
-      <nav className="breadcrumb">
-        Home &gt; {categoryText} &gt; <span>{serviceTitle || "Service Title Preview"}</span>
+      <nav className="breadcrumb" aria-label="Breadcrumb">
+        <a href="/">Home</a>
+        <span className="breadcrumb-sep" aria-hidden="true" />
+        <span className="breadcrumb-mid">{categoryText || "Category"}</span>
+        <span className="breadcrumb-sep" aria-hidden="true" />
+        <span className="breadcrumb-current">
+          {serviceTitle || "Service Title Preview"}
+        </span>
       </nav>
 
       {/* Service Header */}

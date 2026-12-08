@@ -396,11 +396,11 @@ export default function ServiceOrderManagerClient({
   if (error && !service) {
     return (
       <main className="order-mgmt-container">
-        <nav className="breadcrumb">
-          <Link href={`/service-dashboard/${serviceId}`}>
-            <i className="fas fa-arrow-left" /> Back to Service Dashboard
-          </Link>
-        </nav>
+        <nav className="breadcrumb" aria-label="Breadcrumb">
+  <Link href={`/service-dashboard/${serviceId}`} className="breadcrumb-back">
+    <i className="fas fa-arrow-left" /> Back to Service Dashboard
+  </Link>
+</nav>
         <p style={{ color: "#b91c1c" }}>{error}</p>
       </main>
     );
@@ -410,10 +410,10 @@ export default function ServiceOrderManagerClient({
     <main className="order-mgmt-container">
       {/* Breadcrumb */}
       <nav className="breadcrumb">
-        <Link href={`/service-dashboard/${serviceId}`}>
-          <i className="fas fa-arrow-left" /> Back to Service Dashboard
-        </Link>
-      </nav>
+  <Link href={`/service-dashboard/${serviceId}`} className="breadcrumb-back">
+    <i className="fas fa-arrow-left" /> Back to Service Dashboard
+  </Link>
+</nav>
 
       {/* Service context header */}
       <header className="service-context-header glass-card">

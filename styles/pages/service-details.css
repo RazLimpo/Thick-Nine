@@ -64,9 +64,6 @@
   .service-title {
     word-break: break-word;
   }
-  .breadcrumb-current {
-    max-width: 100%;
-  }
 }
 
 /* Seller avatar + presence */

@@ -284,6 +284,7 @@ a:hover {
 }
 
 
+
 .main-content-wrapper {
   /* This pushes the entire page content down */
   padding-top: var(--header-height); 
@@ -306,3 +307,106 @@ main {
 .container {
     width:100%;
   }
+
+
+/* ---------------------------------------------------- */
+/* Global Breadcrumbs — pattern: Home > Category > Page  */
+/* Markup (flex):
+   <nav class="breadcrumb" aria-label="Breadcrumb">
+     <a href="/">Home</a>
+     <span class="breadcrumb-sep" aria-hidden="true"></span>
+     <a href="..." class="breadcrumb-mid">Category</a>
+     <span class="breadcrumb-sep" aria-hidden="true"></span>
+     <span class="breadcrumb-current">Current page</span>
+   </nav>
+   Separators render as ">" via CSS (no text needed in HTML).
+   ---------------------------------------------------- */
+
+.breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 2px;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--text-muted, #666);
+  margin: 16px 0 20px;
+  max-width: 100%;
+}
+
+.breadcrumb a {
+  color: var(--primary-color, #d96464);
+  text-decoration: none;
+  font-weight: 500;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.breadcrumb a:hover {
+  color: var(--primary-light, #730e0e);
+  text-decoration: underline;
+}
+
+/* ">" between crumbs — leave span empty in HTML */
+.breadcrumb-sep {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #94a3b8;
+  font-weight: 500;
+  user-select: none;
+  padding: 0 6px;
+  flex-shrink: 0;
+}
+
+.breadcrumb-sep::before {
+  content: ">";
+  font-size: 0.8em;
+  line-height: 1;
+}
+
+/* Optional mid segment (category, section) */
+.breadcrumb-mid {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Current page (not a link) */
+.breadcrumb-current {
+  color: #334155;
+  font-weight: 600;
+  max-width: min(420px, 100%);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.breadcrumb a.breadcrumb-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: none; /* Prevents "Back to All Services" from truncating on mobile */
+}
+
+@media (max-width: 768px) {
+  .breadcrumb {
+    font-size: 0.8rem;
+    margin: 12px 0 16px;
+    gap: 4px 0;
+  }
+  .breadcrumb a,
+  .breadcrumb-mid {
+    max-width: 140px;
+  }
+  .breadcrumb-current {
+    max-width: 100%;
+    white-space: normal;
+  }
+  .breadcrumb-sep {
+    padding: 0 4px;
+  }
+}

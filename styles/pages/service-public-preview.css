@@ -18,42 +18,6 @@
     padding: 0 20px;
   }
   
-  /* Breadcrumb (details; harmless if unused on post) */
-  .breadcrumb {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px 8px;
-    font-size: 0.875rem;
-    color: #64748b;
-    margin: 20px 0 18px;
-    line-height: 1.4;
-    max-width: 100%;
-  }
-  .breadcrumb a {
-    color: var(--primary);
-    text-decoration: none;
-    font-weight: 500;
-  }
-  .breadcrumb a:hover { text-decoration: underline; }
-  .breadcrumb-sep {
-    color: #cbd5e1;
-    user-select: none;
-  }
-  .breadcrumb-mid {
-    max-width: 180px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .breadcrumb-current {
-    color: #334155;
-    font-weight: 600;
-    max-width: min(420px, 100%);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
   
   /* Header */
   .service-header {

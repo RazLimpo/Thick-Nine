@@ -673,28 +673,36 @@ export default function ServiceDetailsClient({
     <main className="service-details-main">
       <div className="container">
         {/* Breadcrumb */}
-        <nav className="breadcrumb" aria-label="Breadcrumb">
-          <Link href="/">Home</Link>
-          <span className="breadcrumb-sep" aria-hidden>
-            /
-          </span>
-          {service.category ? (
-            <>
-              <Link
-                href={`/services/${encodeURIComponent(service.category)}`}
-                className="breadcrumb-mid"
-              >
-                {service.category}
-              </Link>
-              <span className="breadcrumb-sep" aria-hidden>
-                /
-              </span>
-            </>
-          ) : null}
-          <span className="breadcrumb-current" title={service.title}>
-            {service.title}
-          </span>
-        </nav>
+        
+// app/service-details/client.tsx
+
+<nav className="breadcrumb" aria-label="Breadcrumb">
+  <Link href="/">Home</Link>
+
+  <span className="breadcrumb-sep" aria-hidden="true" />
+
+  {service.category ? (
+    <>
+      <Link
+        href={`/services/${encodeURIComponent(service.category)}`}
+        className="breadcrumb-mid"
+      >
+        {service.category}
+      </Link>
+
+      <span className="breadcrumb-sep" aria-hidden="true" />
+    </>
+  ) : null}
+
+  <span
+    className="breadcrumb-current"
+    aria-current="page"
+    title={service.title}
+  >
+    {service.title}
+  </span>
+</nav>
+
 
         {isPaused && isOwner && (
           <div

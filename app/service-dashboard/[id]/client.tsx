@@ -1026,11 +1026,14 @@ export default function ServiceDashboardClient({
   if (error || !service) {
     return (
       <main className="mgmt-container">
-        <nav className="breadcrumb">
-          <Link href="/service-management">
-            <i className="fas fa-arrow-left" /> Back to All Services
-          </Link>
-        </nav>
+        {/* Option 1: Follow your global.css trail pattern */}
+<nav className="breadcrumb" aria-label="Breadcrumb">
+  <Link href="/freelancer-dashboard">Dashboard</Link>
+  <span className="breadcrumb-sep" aria-hidden="true" />
+  <Link href="/service-management" className="breadcrumb-mid">All Services</Link>
+  <span className="breadcrumb-sep" aria-hidden="true" />
+  <span className="breadcrumb-current">Service Details</span>
+</nav>
         <p style={{ color: "#b91c1c" }}>{error || "Service not found."}</p>
       </main>
     );
@@ -1054,11 +1057,11 @@ export default function ServiceDashboardClient({
   return (
     <main className="mgmt-container">
       {/* Breadcrumb */}
-      <nav className="breadcrumb">
-        <Link href="/service-management">
-          <i className="fas fa-arrow-left" /> Back to All Services
-        </Link>
-      </nav>
+      <nav className="breadcrumb" aria-label="Breadcrumb">
+  <Link href="/service-management" className="breadcrumb-back">
+    <i className="fas fa-arrow-left" /> Back to All Services
+  </Link>
+</nav>
 
       <p>Manage, edit and control this service.</p>
 

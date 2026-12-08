@@ -435,13 +435,13 @@ export default function JobDetailsClient({ jobId }: { jobId: string }) {
 
   return (
     <main className="jd-page">
-      <nav className="jd-breadcrumb" aria-label="Breadcrumb">
-        <Link href="/">Home</Link>
-        <span>/</span>
-        <Link href="/jobs">Jobs</Link>
-        <span>/</span>
-        <span>{job.title || "Details"}</span>
-      </nav>
+      <nav className="breadcrumb" aria-label="Breadcrumb">
+  <Link href="/">Home</Link>
+  <span className="breadcrumb-sep" aria-hidden="true" />
+  <Link href="/jobs" className="breadcrumb-mid">Jobs</Link>
+  <span className="breadcrumb-sep" aria-hidden="true" />
+  <span className="breadcrumb-current">{job.title || "Details"}</span>
+</nav>
 
       <div className="jd-grid">
         <div>
