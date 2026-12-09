@@ -24,9 +24,17 @@
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
+    margin-top: 8px;
     margin-bottom: 40px;
     flex-wrap: wrap;
     gap: 20px;
+  }
+  /* Leave room so last sections (addons / order card) don't kiss the footer */
+  .addons-section {
+    margin-bottom: 24px;
+  }
+  .faq-section {
+    margin-bottom: 48px;
   }
   .service-title {
     font-size: 2.1rem;

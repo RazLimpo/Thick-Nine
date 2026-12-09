@@ -12,15 +12,27 @@
   max-width: 100%;
   overflow-x: clip;
   overflow-y: visible;
+  /* Space under fixed header + before footer */
+  padding-top: 20px;
+  padding-bottom: 56px;
 }
 .service-details-main .container {
   width: 100%;
   max-width: 1280px;
   margin: 0 auto;
+  padding-top: 8px;
+  padding-bottom: 40px;
   padding-left: max(16px, env(safe-area-inset-left));
   padding-right: max(16px, env(safe-area-inset-right));
   box-sizing: border-box;
   overflow: visible;
+}
+.service-details-main .service-header {
+  margin-top: 4px;
+}
+.service-details-main .breadcrumb {
+  margin-top: 4px;
+  margin-bottom: 18px;
 }
 .service-details-main .content-grid,
 .service-details-main .main-column {
@@ -403,6 +415,9 @@
 }
 @media (max-width: 1024px) {
   .mobile-sticky-bar { display: flex; }
+  .service-details-main {
+    padding-bottom: 100px; /* clear fixed mobile CTA bar + footer */
+  }
   .main-footer { padding-bottom: 80px; }
 }
 

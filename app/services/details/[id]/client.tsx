@@ -672,8 +672,24 @@ export default function ServiceDetailsClient({
   return (
     <main className="service-details-main">
       <div className="container">
-        {/* Breadcrumb */}
-     
+        {/* Breadcrumb — Home > Category > Title */}
+        <nav className="breadcrumb" aria-label="Breadcrumb">
+          <Link href="/">Home</Link>
+          <span className="breadcrumb-sep" aria-hidden="true" />
+          {service.category ? (
+            <>
+              <Link
+                href={`/services/${encodeURIComponent(String(service.category).toLowerCase().replace(/\s+/g, "-"))}`}
+                className="breadcrumb-mid"
+              >
+                {service.category}
+              </Link>
+              <span className="breadcrumb-sep" aria-hidden="true" />
+            </>
+          ) : null}
+          <span className="breadcrumb-current">{service.title || "Service"}</span>
+        </nav>
+
         {isPaused && isOwner && (
           <div
             className="service-paused-banner"
