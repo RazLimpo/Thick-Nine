@@ -37,7 +37,7 @@ const PATHS: Path[] = [
   },
   {
     href: "/help/affiliate",
-    title: "Affiliate program",
+    title: "Affiliate Program",
     blurb:
       "Share referral links, track commissions, join groups, and withdraw earnings.",
     icon: "fa-handshake",

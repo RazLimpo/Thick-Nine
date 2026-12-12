@@ -1068,9 +1068,9 @@ export default function ClientDashboardClient() {
                     </article>
                     <article className="cd-support-card">
                       <i className="fas fa-envelope-open-text" />
-                      <h3>Contact support</h3>
+                      <h3>Contact Support</h3>
                       <p>Reach the team for billing or account questions.</p>
-                      <Link href="/contact-" className="cd-text-btn">
+                      <Link href="/contact-us" className="cd-text-btn">
                         Contact us <i className="fas fa-arrow-right" />
                       </Link>
                     </article>
