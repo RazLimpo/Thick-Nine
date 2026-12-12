@@ -1062,7 +1062,7 @@ export default function ClientDashboardClient() {
                       <i className="fas fa-book-open" />
                       <h3>Guides</h3>
                       <p>How ordering, escrow, and delivery work on Thick 9.</p>
-                      <Link href="/about" className="cd-text-btn">
+                      <Link href="/help/buying" className="cd-text-btn">
                         Learn more <i className="fas fa-arrow-right" />
                       </Link>
                     </article>
@@ -1070,7 +1070,7 @@ export default function ClientDashboardClient() {
                       <i className="fas fa-envelope-open-text" />
                       <h3>Contact support</h3>
                       <p>Reach the team for billing or account questions.</p>
-                      <Link href="/contact-us" className="cd-text-btn">
+                      <Link href="/contact-" className="cd-text-btn">
                         Contact us <i className="fas fa-arrow-right" />
                       </Link>
                     </article>
