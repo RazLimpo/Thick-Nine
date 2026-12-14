@@ -1,0 +1,162 @@
+/* =========================================================
+   safety.css — Trust & Safety page (pairs with help.css)
+   ========================================================= */
+
+   .safety-hero {
+    max-width: 760px;
+  }
+  
+  .safety-pillars {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+  
+  .safety-pillar {
+    background: #fff;
+    border: 1px solid var(--help-line, #e8ecf2);
+    border-radius: var(--help-radius, 20px);
+    padding: 22px 20px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.04);
+    min-width: 0;
+  }
+  
+  .safety-pillar-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    background: rgba(217, 100, 100, 0.12);
+    color: var(--help-primary-deep, #730e0e);
+    font-size: 1.15rem;
+    margin-bottom: 12px;
+  }
+  
+  .safety-pillar h2 {
+    margin: 0 0 8px;
+    font-size: 1.1rem;
+    font-weight: 800;
+  }
+  
+  .safety-pillar p {
+    margin: 0;
+    color: #475569;
+    font-size: 0.92rem;
+    line-height: 1.55;
+  }
+  
+  .safety-panel {
+    background: #fff;
+    border: 1px solid var(--help-line, #e8ecf2);
+    border-radius: var(--help-radius, 20px);
+    padding: 24px 22px;
+    margin-bottom: 20px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.04);
+  }
+  
+  .safety-panel h2 {
+    margin: 0 0 8px;
+    font-size: 1.2rem;
+    font-weight: 800;
+  }
+  
+  .safety-lead {
+    margin: 0 0 18px;
+    color: #64748b;
+    font-size: 0.95rem;
+    line-height: 1.5;
+    max-width: 720px;
+  }
+  
+  .safety-rules {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+  
+  .safety-rules li {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px 0;
+    border-top: 1px solid #f1f5f9;
+  }
+  
+  .safety-rules li:first-child {
+    border-top: none;
+    padding-top: 0;
+  }
+  
+  .safety-rules strong {
+    font-size: 0.95rem;
+    color: #0f172a;
+  }
+  
+  .safety-rules span {
+    font-size: 0.9rem;
+    color: #64748b;
+    line-height: 1.5;
+  }
+  
+  .safety-action-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 14px;
+  }
+  
+  .safety-action {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 14px;
+    border: 1px solid var(--help-line, #e8ecf2);
+    background: #f8fafc;
+    text-decoration: none;
+    color: inherit;
+    transition: border-color 0.15s, background 0.15s, transform 0.15s;
+    min-width: 0;
+  }
+  
+  .safety-action:hover {
+    border-color: #f0c4c4;
+    background: #fff;
+    transform: translateY(-1px);
+    color: inherit;
+  }
+  
+  .safety-action i {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    background: rgba(217, 100, 100, 0.12);
+    color: var(--help-primary, #d96464);
+    flex-shrink: 0;
+  }
+  
+  .safety-action strong {
+    display: block;
+    font-size: 0.92rem;
+    margin-bottom: 2px;
+  }
+  
+  .safety-action span {
+    font-size: 0.8rem;
+    color: #64748b;
+  }
+  
+  @media (max-width: 720px) {
+    .safety-pillars,
+    .safety-action-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  
