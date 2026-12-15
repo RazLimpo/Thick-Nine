@@ -66,7 +66,7 @@ export default function Footer() {
               <Link href="/contact-us">Contact Us</Link>
             </li>
             <li>
-              <Link href="/terms-and-privacy">Privacy Policy</Link>
+              <Link href="/terms-and-privacy">Terms and Privacy</Link>
             </li>
           </ul>
         </div>
