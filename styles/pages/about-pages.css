@@ -1,0 +1,205 @@
+/* =========================================================
+   about-pages.css — Careers + Partnerships (with help.css)
+   ========================================================= */
+
+   .about-hero {
+    max-width: 760px;
+  }
+  
+  .about-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+  
+  .about-card {
+    background: #fff;
+    border: 1px solid var(--help-line, #e8ecf2);
+    border-radius: var(--help-radius, 20px);
+    padding: 22px 20px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.04);
+    min-width: 0;
+  }
+  
+  .about-card-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    background: rgba(217, 100, 100, 0.12);
+    color: var(--help-primary-deep, #730e0e);
+    font-size: 1.1rem;
+    margin-bottom: 12px;
+  }
+  
+  .about-card h2 {
+    margin: 0 0 8px;
+    font-size: 1.05rem;
+    font-weight: 800;
+  }
+  
+  .about-card p {
+    margin: 0;
+    color: #475569;
+    font-size: 0.9rem;
+    line-height: 1.55;
+  }
+  
+  .about-panel {
+    background: #fff;
+    border: 1px solid var(--help-line, #e8ecf2);
+    border-radius: var(--help-radius, 20px);
+    padding: 24px 22px;
+    margin-bottom: 20px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.04);
+  }
+  
+  .about-panel h2 {
+    margin: 0 0 8px;
+    font-size: 1.2rem;
+    font-weight: 800;
+  }
+  
+  .about-lead {
+    margin: 0 0 18px;
+    color: #64748b;
+    font-size: 0.95rem;
+    line-height: 1.5;
+    max-width: 720px;
+  }
+  
+  .about-roles {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+  
+  .about-roles li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 0;
+    border-top: 1px solid #f1f5f9;
+  }
+  
+  .about-roles li:first-child {
+    border-top: none;
+    padding-top: 0;
+  }
+  
+  .about-roles strong {
+    display: block;
+    font-size: 0.98rem;
+    color: #0f172a;
+  }
+  
+  .about-roles span {
+    display: block;
+    margin-top: 4px;
+    font-size: 0.85rem;
+    color: #64748b;
+    line-height: 1.45;
+    max-width: 520px;
+  }
+  
+  .about-role-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  
+  .about-tag {
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #f1f5f9;
+    color: #475569;
+  }
+  
+  .about-tag.is-open {
+    background: rgba(16, 185, 129, 0.12);
+    color: #047857;
+  }
+  
+  .about-tag.is-soon {
+    background: rgba(245, 158, 11, 0.12);
+    color: #b45309;
+  }
+  
+  .about-partner-types {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 4px;
+  }
+  
+  .about-partner-type {
+    padding: 16px;
+    border-radius: 14px;
+    border: 1px solid var(--help-line, #e8ecf2);
+    background: #f8fafc;
+    min-width: 0;
+  }
+  
+  .about-partner-type strong {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 0.95rem;
+  }
+  
+  .about-partner-type p {
+    margin: 0;
+    font-size: 0.85rem;
+    color: #64748b;
+    line-height: 1.45;
+  }
+  
+  .about-cta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 18px;
+  }
+  
+  .about-note {
+    margin: 16px 0 0;
+    font-size: 0.85rem;
+    color: #64748b;
+    line-height: 1.5;
+  }
+  
+  .about-note a {
+    color: var(--help-primary, #d96464);
+    font-weight: 700;
+  }
+  
+  .about-checklist {
+    margin: 0;
+    padding-left: 1.2rem;
+    color: #475569;
+    font-size: 0.92rem;
+    line-height: 1.55;
+  }
+  
+  .about-checklist li {
+    margin-bottom: 8px;
+  }
+  
+  @media (max-width: 900px) {
+    .about-grid {
+      grid-template-columns: 1fr;
+    }
+    .about-partner-types {
+      grid-template-columns: 1fr;
+    }
+  }
+  
