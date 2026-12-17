@@ -209,7 +209,7 @@ export default function ServiceDetailsClient({
   const sellerId = String(seller?._id || seller?.id || "").trim();
   const sellerProfileHref = sellerId
     ? `/freelancer-profile?id=${encodeURIComponent(sellerId)}`
-    : "/freelancer-profile";
+    : "/freelancer-profile/${id}";
   const serviceStatus = String(
     (service as Service & { status?: string }).status || "active"
   ).toLowerCase();
