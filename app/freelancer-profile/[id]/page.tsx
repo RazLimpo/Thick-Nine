@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Freelancer Profile | Thick 9",
   description:
-    "View freelancer skills, portfolio, services, reviews, and trust signals on Thick 9.",
+    "Freelancer profile — skills, portfolio, services, reviews, and trust signals.",
 };
 
 export default function FreelancerProfilePage({
