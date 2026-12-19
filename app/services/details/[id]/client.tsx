@@ -208,8 +208,8 @@ export default function ServiceDetailsClient({
         : "Offline";
   const sellerId = String(seller?._id || seller?.id || "").trim();
   const sellerProfileHref = sellerId
-    ? `/freelancer-profile?id=${encodeURIComponent(sellerId)}`
-    : "/freelancer-profile/${id}";
+  ? `/freelancer-profile/${encodeURIComponent(sellerId)}`
+  : "#";
   const serviceStatus = String(
     (service as Service & { status?: string }).status || "active"
   ).toLowerCase();

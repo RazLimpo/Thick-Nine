@@ -573,19 +573,6 @@ export default function FreelancerProfileClient({
                   </span>
                 </div>
                 <div className="user-profile">
-                  <div
-                    className="online-status-glow"
-                    title={online ? "Online" : "Offline"}
-                  >
-                    <div
-                      className="status-dot"
-                      style={{
-                        background: online ? "#22c55e" : "#94a3b8",
-                        animation: online ? undefined : "none",
-                        boxShadow: online ? undefined : "none",
-                      }}
-                    />
-                  </div>
                   <span className="user-name">{displayName}</span>
                 </div>
               </div>
@@ -603,13 +590,14 @@ export default function FreelancerProfileClient({
                       style={{
                         background: online ? "#22c55e" : "#94a3b8",
                       }}
+                      title={online ? "Online" : "Offline"}
                     />
                   </div>
-                </div>
-                <div className="text-wrapper">
-                  <div className="text-line faint-line">I&apos;m a</div>
-                  <div className="text-line designation">{title}</div>
-                  <div className="text-line sub-text">{tagline}</div>
+                  <div className="text-wrapper">
+                    <div className="text-line faint-line">I&apos;m a</div>
+                    <div className="text-line designation">{title}</div>
+                    <div className="text-line sub-text">{tagline}</div>
+                  </div>
                 </div>
               </div>
 
@@ -620,7 +608,7 @@ export default function FreelancerProfileClient({
                 </div>
                 <div className="meta-item location">
                   <i className="fas fa-map-marker-alt" />
-                  <span>{location}</span>
+                  <span title={location}>{location}</span>
                 </div>
               </div>
             </section>
