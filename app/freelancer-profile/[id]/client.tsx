@@ -19,7 +19,7 @@ type PublicUser = {
   about?: string;
   level?: string;
   isVerified?: boolean;
-  location?: { country?: string; city?: string };
+  location?: { country?: string; city?: string } | string;
   memberSince?: string;
   createdAt?: string;
   skills?: string[];
@@ -516,9 +516,13 @@ export default function FreelancerProfileClient({
         : `${Math.round(m.avgResponseHours)}h`
       : "—";
   const location =
-    [user.location?.city, user.location?.country].filter(Boolean).join(", ") ||
-    user.location?.country ||
-    "—";
+    typeof user.location === "string"
+      ? user.location.trim() || "—"
+      : [user.location?.city, user.location?.country]
+          .filter(Boolean)
+          .join(", ") ||
+        user.location?.country ||
+        "—";
   const workload = user.availability?.workloadPercent ?? 0;
   const online = isOnline(user.onlineStatus);
   const availStatus =
