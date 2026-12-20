@@ -125,6 +125,18 @@ export default function AffiliateSettingsClient() {
   const [username, setUsername] = useState("");
   const [bio, setBio] = useState("");
   const [publicProfile, setPublicProfile] = useState(true);
+  /** Public affiliate profile fields (shown on /affiliate-profile/[id]) */
+  const [avatarUrl, setAvatarUrl] = useState("");
+  const [avatarUploading, setAvatarUploading] = useState(false);
+  const [tagline, setTagline] = useState("");
+  const [nichesText, setNichesText] = useState("");
+  const [featuredTutorialUrl, setFeaturedTutorialUrl] = useState("");
+  const [featuredTutorialThumb, setFeaturedTutorialThumb] = useState("");
+  const [socialYoutube, setSocialYoutube] = useState("");
+  const [socialLinkedin, setSocialLinkedin] = useState("");
+  const [socialTwitter, setSocialTwitter] = useState("");
+  const [socialInstagram, setSocialInstagram] = useState("");
+  const [myUserId, setMyUserId] = useState("");
 
   // Payout / financials
   const [payoutMethod, setPayoutMethod] = useState<"Payoneer" | "Bank" | "None">(
@@ -243,6 +255,39 @@ export default function AffiliateSettingsClient() {
         setTaxId(u.taxId || "");
         setReferralCode(u.referralCode || "");
         setTwoFactorEnabled(Boolean(u.twoFactorEnabled));
+        setMyUserId(String(u._id || u.id || ""));
+        setAvatarUrl(u.avatar || "");
+        setTagline(u.tagline || u.affiliateProfile?.tagline || "");
+        const niches = u.affiliateProfile?.niches || u.niches || [];
+        setNichesText(Array.isArray(niches) ? niches.join(", ") : String(niches || ""));
+        setFeaturedTutorialUrl(
+          u.affiliateProfile?.featuredTutorialUrl || u.featuredTutorialUrl || ""
+        );
+        setFeaturedTutorialThumb(
+          u.affiliateProfile?.featuredTutorialThumb || ""
+        );
+        const sa = u.socialAccounts || {};
+        // support array or object shapes
+        if (Array.isArray(sa)) {
+          const map: Record<string, string> = {};
+          sa.forEach((row: { platform?: string; profileUrl?: string; handle?: string }) => {
+            const key = String(row.platform || "").toLowerCase();
+            const url = row.profileUrl || row.handle || "";
+            if (key.includes("you")) map.youtube = url;
+            else if (key.includes("linked")) map.linkedin = url;
+            else if (key.includes("twitter") || key === "x" || key.includes("x-")) map.twitter = url;
+            else if (key.includes("insta")) map.instagram = url;
+          });
+          setSocialYoutube(map.youtube || "");
+          setSocialLinkedin(map.linkedin || "");
+          setSocialTwitter(map.twitter || "");
+          setSocialInstagram(map.instagram || "");
+        } else {
+          setSocialYoutube(sa.youtube || "");
+          setSocialLinkedin(sa.linkedin || "");
+          setSocialTwitter(sa.twitter || sa.x || "");
+          setSocialInstagram(sa.instagram || "");
+        }
 
         const pay = u.payoutDetails || {};
         const m = String(pay.method || "Payoneer");
@@ -372,15 +417,67 @@ export default function AffiliateSettingsClient() {
     load();
   }, [load]);
 
+  const uploadAvatar = async (file: File) => {
+    setAvatarUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      fd.append("folder", "avatars");
+      const headers = getAuthHeaders();
+      delete (headers as Record<string, string>)["Content-Type"];
+      const res = await fetch("/api/users/upload", {
+        method: "POST",
+        credentials: "include",
+        headers,
+        body: fd,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast(data.message || "Upload failed.", "removed");
+        return;
+      }
+      const url = data.url || data.secure_url || data.avatar || data.path;
+      if (!url) {
+        showToast("Upload returned no URL.", "removed");
+        return;
+      }
+      setAvatarUrl(url);
+      showToast("Photo uploaded — click Save profile to keep it.", "success");
+    } catch {
+      showToast("Network error uploading photo.", "removed");
+    } finally {
+      setAvatarUploading(false);
+    }
+  };
+
   const saveProfile = async () => {
     setSaving(true);
     try {
+      const niches = nichesText
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
       const body = {
         displayName: displayName.trim(),
         username: username.replace(/^@/, "").trim(),
         bio: bio.trim(),
+        tagline: tagline.trim() || bio.trim(),
+        avatar: avatarUrl || undefined,
         settings: { publicProfile },
         taxId: taxId.trim(),
+        socialAccounts: {
+          youtube: socialYoutube.trim() || undefined,
+          linkedin: socialLinkedin.trim() || undefined,
+          twitter: socialTwitter.trim() || undefined,
+          x: socialTwitter.trim() || undefined,
+          instagram: socialInstagram.trim() || undefined,
+        },
+        affiliateProfile: {
+          niches,
+          featuredTutorialUrl: featuredTutorialUrl.trim() || undefined,
+          featuredTutorialThumb: featuredTutorialThumb.trim() || undefined,
+          tagline: tagline.trim() || undefined,
+        },
         payoutDetails: {
           method: payoutMethod,
           accountEmail: payoneerEmail.trim(),
@@ -798,7 +895,7 @@ export default function AffiliateSettingsClient() {
             <div className="aff-card settings-island">
               <div className="island-header">
                 <h3>Public Identity</h3>
-                <label className="switch">
+                <label className="switch" title="Show public affiliate profile">
                   <input
                     type="checkbox"
                     checked={publicProfile}
@@ -807,7 +904,49 @@ export default function AffiliateSettingsClient() {
                   <span className="slider" />
                 </label>
               </div>
-              <div className="settings-grid-duo">
+
+              {/* Profile photo — full hero on /affiliate-profile/[id] */}
+              <div className="ap-avatar-editor">
+                <div className="ap-avatar-preview">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={avatarUrl || "/default-avatar.png"}
+                    alt="Profile"
+                  />
+                </div>
+                <div className="ap-avatar-actions">
+                  <strong>Profile photo</strong>
+                  <p className="input-hint">
+                    Shown full-width at the top of your public affiliate profile.
+                    Prefer a clear headshot or brand image (square works best).
+                  </p>
+                  <label className="btn-glass-small ap-upload-label">
+                    {avatarUploading ? "Uploading…" : "Upload photo"}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      hidden
+                      disabled={avatarUploading}
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) uploadAvatar(f);
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                  <div className="input-group-glass" style={{ flexDirection: "column", marginTop: 10 }}>
+                    <label>Or paste image URL</label>
+                    <input
+                      type="url"
+                      value={avatarUrl}
+                      onChange={(e) => setAvatarUrl(e.target.value)}
+                      placeholder="https://…"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="settings-grid-duo" style={{ marginTop: 20 }}>
                 <div className="input-group-glass" style={{ flexDirection: "column" }}>
                   <label>Display Name</label>
                   <input
@@ -830,22 +969,126 @@ export default function AffiliateSettingsClient() {
                 className="input-group-glass"
                 style={{ marginTop: 20, flexDirection: "column" }}
               >
+                <label>Short tagline (under your name)</label>
+                <input
+                  type="text"
+                  value={tagline}
+                  onChange={(e) => setTagline(e.target.value)}
+                  placeholder="Helping businesses find top freelance talent"
+                  maxLength={160}
+                />
+              </div>
+              <div
+                className="input-group-glass"
+                style={{ marginTop: 16, flexDirection: "column" }}
+              >
                 <label>Bio Intro</label>
                 <textarea
                   rows={3}
                   value={bio}
                   onChange={(e) => setBio(e.target.value)}
+                  placeholder="Longer about text for your audience"
                 />
               </div>
-              <button
-                type="button"
-                className="btn-main-red"
-                style={{ marginTop: 20 }}
-                disabled={saving}
-                onClick={saveProfile}
+              <div
+                className="input-group-glass"
+                style={{ marginTop: 16, flexDirection: "column" }}
               >
-                {saving ? "Saving…" : "Save profile"}
-              </button>
+                <label>Top niches (comma-separated)</label>
+                <input
+                  type="text"
+                  value={nichesText}
+                  onChange={(e) => setNichesText(e.target.value)}
+                  placeholder="Web Development, UI/UX Design, SEO"
+                />
+              </div>
+              <div className="settings-grid-duo" style={{ marginTop: 16 }}>
+                <div className="input-group-glass" style={{ flexDirection: "column" }}>
+                  <label>Featured tutorial URL</label>
+                  <input
+                    type="url"
+                    value={featuredTutorialUrl}
+                    onChange={(e) => setFeaturedTutorialUrl(e.target.value)}
+                    placeholder="https://youtube.com/watch?v=… or .mp4"
+                  />
+                </div>
+                <div className="input-group-glass" style={{ flexDirection: "column" }}>
+                  <label>Tutorial thumbnail URL (optional)</label>
+                  <input
+                    type="url"
+                    value={featuredTutorialThumb}
+                    onChange={(e) => setFeaturedTutorialThumb(e.target.value)}
+                    placeholder="https://…"
+                  />
+                </div>
+              </div>
+
+              <div className="island-header" style={{ marginTop: 28 }}>
+                <h3>Social links</h3>
+              </div>
+              <p className="input-hint" style={{ marginBottom: 12 }}>
+                Shown on your public affiliate profile dock. Full URLs preferred.
+              </p>
+              <div className="settings-grid-duo">
+                <div className="input-group-glass" style={{ flexDirection: "column" }}>
+                  <label>YouTube</label>
+                  <input
+                    type="url"
+                    value={socialYoutube}
+                    onChange={(e) => setSocialYoutube(e.target.value)}
+                    placeholder="https://youtube.com/@"
+                  />
+                </div>
+                <div className="input-group-glass" style={{ flexDirection: "column" }}>
+                  <label>LinkedIn</label>
+                  <input
+                    type="url"
+                    value={socialLinkedin}
+                    onChange={(e) => setSocialLinkedin(e.target.value)}
+                    placeholder="https://linkedin.com/in/…"
+                  />
+                </div>
+                <div className="input-group-glass" style={{ flexDirection: "column" }}>
+                  <label>X (Twitter)</label>
+                  <input
+                    type="url"
+                    value={socialTwitter}
+                    onChange={(e) => setSocialTwitter(e.target.value)}
+                    placeholder="https://x.com/…"
+                  />
+                </div>
+                <div className="input-group-glass" style={{ flexDirection: "column" }}>
+                  <label>Instagram</label>
+                  <input
+                    type="url"
+                    value={socialInstagram}
+                    onChange={(e) => setSocialInstagram(e.target.value)}
+                    placeholder="https://instagram.com/…"
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 20, alignItems: "center" }}>
+                <button
+                  type="button"
+                  className="btn-main-red"
+                  disabled={saving}
+                  onClick={saveProfile}
+                >
+                  {saving ? "Saving…" : "Save profile"}
+                </button>
+                {myUserId ? (
+                  <a
+                    className="btn-glass-small"
+                    style={{ color: "#333", border: "1px solid #ccc", textDecoration: "none" }}
+                    href={`/affiliate-profile/${myUserId}`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    View public profile
+                  </a>
+                ) : null}
+              </div>
             </div>
 
             <div className="aff-card settings-island">

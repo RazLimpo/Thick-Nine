@@ -436,21 +436,12 @@ export default function AffiliateProfileClient({
           {/* ========== SIDEBAR ========== */}
           <aside className="profile-sidebar">
             <header className="card glass-sidebar-widget">
-              <div className="profile-avatar-wrapper">
+              <div className="profile-hero-media">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
+                  className="profile-hero-photo"
                   src={user.avatar || "/default-avatar.png"}
                   alt={displayName}
-                />
-                <div
-                  className={`status-indicator ${presence}`}
-                  title={
-                    presence === "online"
-                      ? "Online"
-                      : presence === "away"
-                        ? "Away"
-                        : "Offline"
-                  }
                 />
               </div>
               <div className="profile-info">
@@ -458,6 +449,21 @@ export default function AffiliateProfileClient({
                   <i className="fas fa-crown" /> {rankLabel}
                 </span>
                 <h1>{displayName}</h1>
+                <div
+                  className={`presence-text is-${
+                    presence === "online"
+                      ? "online"
+                      : presence === "away"
+                        ? "away"
+                        : "offline"
+                  }`}
+                >
+                  {presence === "online"
+                    ? "Online"
+                    : presence === "away"
+                      ? "Away"
+                      : "Offline"}
+                </div>
                 <p className="bio-text">{bio}</p>
                 <button
                   type="button"

@@ -35,35 +35,75 @@
 .glass-sidebar-widget {
   background: var(--glass-bg);
   border-radius: 24px;
-  padding: 40px 30px;
+  padding: 0;
+  overflow: hidden;
   color: white;
   border: 1px solid rgba(255, 255, 255, 0.1);
   box-shadow: 0 20px 40px rgba(0,0,0,0.2);
   text-align: center;
 }
 
-.profile-avatar-wrapper {
+/* Full-bleed photo covers the top hero area (was patterned circle cutout) */
+.profile-hero-media {
   position: relative;
-  width: 140px;
-  margin: 0 auto 25px;
-}
-
-.profile-avatar-wrapper img {
   width: 100%;
-  border-radius: 50%;
-  border: 4px solid rgba(255, 255, 255, 0.2);
-  padding: 5px;
+  aspect-ratio: 1 / 1;
+  max-height: 320px;
+  background: #0f172a;
+  /* very thin faint ash border around the image edges */
+  box-shadow: inset 0 0 0 1px rgba(180, 186, 196, 0.55);
+  border-bottom: 1px solid rgba(180, 186, 196, 0.35);
+  overflow: hidden;
 }
 
-.status-indicator {
+.profile-hero-media img,
+.profile-hero-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+}
+
+/* Soft edge frame (thin ash) sitting on top of the photo */
+.profile-hero-media::after {
+  content: "";
+  pointer-events: none;
   position: absolute;
-  bottom: 10px;
-  right: 10px;
-  width: 20px;
-  height: 20px;
-  background: #22c55e;
-  border: 4px solid #0f172a;
-  border-radius: 50%;
+  inset: 0;
+  border: 1px solid rgba(176, 182, 192, 0.45);
+  border-radius: 0;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+.profile-info {
+  padding: 22px 28px 8px;
+}
+
+/* Text-only presence (no status dot) */
+.presence-text {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  margin: -4px 0 14px;
+  color: #94a3b8;
+  text-transform: capitalize;
+}
+.presence-text.is-online { color: #4ade80; }
+.presence-text.is-away { color: #fbbf24; }
+.presence-text.is-offline { color: #94a3b8; }
+
+/* legacy class kept for safety — hidden */
+.profile-avatar-wrapper,
+.status-indicator {
+  display: none !important;
 }
 
 .rank-badge {
@@ -227,11 +267,15 @@
 
 
 .join-item {
-  margin-top: 10px; 
-  opacity: 0.8; 
-  font-size: 0.8rem; 
-  border-top: 1px solid rgba(255,255,255,0.1); 
-  padding-top: 10px;
+  margin: 0 28px 20px;
+  opacity: 0.85;
+  font-size: 0.8rem;
+  border-top: 1px solid rgba(255,255,255,0.1);
+  padding-top: 14px;
+}
+
+.btn-action-primary {
+  margin-bottom: 4px;
 }
 
 
@@ -877,12 +921,7 @@ font-size: 0.9rem;
 .profile-page-wrapper .breadcrumb {
 margin-bottom: 12px;
 }
-.status-indicator.offline { background: #94a3b8; }
-.status-indicator.away { background: #f59e0b; }
-.status-indicator.online {
-background: #22c55e;
-box-shadow: 0 0 0 3px rgba(34,197,94,0.25);
-}
+/* status dots removed from affiliate profile hero — use .presence-text */
 .btn-action-primary {
 display: inline-flex;
 align-items: center;
