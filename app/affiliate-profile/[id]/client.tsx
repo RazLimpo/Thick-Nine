@@ -323,7 +323,41 @@ export default function AffiliateProfileClient({
   const presence =
     livePresence ||
     (user && isOnline(user.onlineStatus) ? "online" : "offline");
-  const social = user?.socialAccounts || {};
+  const social = (() => {
+    const raw = user?.socialAccounts as unknown;
+    // Prefer flattened object from public API if present
+    const flat = (user as { socialAccountsObject?: Record<string, string> } | null)
+      ?.socialAccountsObject;
+    if (flat && typeof flat === "object") return flat;
+    if (raw && !Array.isArray(raw) && typeof raw === "object") {
+      return raw as Record<string, string>;
+    }
+    if (Array.isArray(raw)) {
+      const o: Record<string, string> = {};
+      raw.forEach((s: { platform?: string; profileUrl?: string; handle?: string }) => {
+        const p = String(s.platform || "").toLowerCase();
+        const url = s.profileUrl || s.handle || "";
+        if (!url) return;
+        if (p.includes("you")) o.youtube = url;
+        else if (p.includes("linked")) o.linkedin = url;
+        else if (p.includes("insta")) o.instagram = url;
+        else if (p.includes("twitter") || p === "x" || p.includes("x-")) {
+          o.twitter = url;
+          o.x = url;
+        }
+      });
+      return o;
+    }
+    // top-level youtube/linkedin from API spread
+    const u = user as Record<string, unknown> | null;
+    return {
+      youtube: (u?.youtube as string) || "",
+      linkedin: (u?.linkedin as string) || "",
+      twitter: (u?.twitter as string) || (u?.x as string) || "",
+      x: (u?.x as string) || "",
+      instagram: (u?.instagram as string) || "",
+    };
+  })();
 
   const copyRef = async () => {
     try {

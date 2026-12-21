@@ -119,7 +119,7 @@ const UserSchema = new mongoose.Schema(
       {
         platform: {
           type: String,
-          enum: ["Instagram", "Facebook", "LinkedIn", "X-Twitter"],
+          enum: ["Instagram", "Facebook", "LinkedIn", "X-Twitter", "YouTube"],
           required: true,
         },
         handle: { type: String, default: "", trim: true },
@@ -652,7 +652,24 @@ affiliateProfile: {
   cookieDays: { type: Number, default: 90 },
   postbackUrl: { type: String, default: "" },
   autoPayoutThreshold: { type: Number, default: 50 },
-    
+
+  /** Public affiliate-profile page fields */
+  tagline: { type: String, default: "", trim: true, maxlength: 160 },
+  niches: [{ type: String, trim: true }],
+  featuredTutorialUrl: { type: String, default: "", trim: true },
+  featuredTutorialThumb: { type: String, default: "", trim: true },
+  successRate: { type: Number, default: null },
+  conversionRate: { type: Number, default: null },
+  clientReach: { type: Number, default: null },
+  mediaAssets: [
+    {
+      url: { type: String, default: "" },
+      fullUrl: { type: String, default: "" },
+      alt: { type: String, default: "" },
+    },
+  ],
+  achievements: [{ type: String }],
+
   /** Canonical storefront config (dashboard + public store) */
   storeConfig: {
     storeTitle: { type: String, default: "" },

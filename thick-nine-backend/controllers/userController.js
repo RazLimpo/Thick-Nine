@@ -217,6 +217,9 @@ const formatUserPayload = (user) => {
       orderRequests: settings.smsNotifications !== false,
       promotional: settings.marketingEmails === true,
     },
+    socialAccounts: userObj.socialAccounts || [],
+    affiliateProfile: userObj.affiliateProfile || {},
+    referralCode: userObj.referralCode || "",
   };
 };
 
@@ -536,6 +539,173 @@ exports.updateUserProfile = async (req, res) => {
 
     if (typeof body.twoFactorEnabled === "boolean") {
       user.twoFactorEnabled = body.twoFactorEnabled;
+    }
+
+    /* ---------- username (sparse unique) ---------- */
+    if (body.username != null) {
+      const next = String(body.username)
+        .replace(/^@/, "")
+        .trim()
+        .toLowerCase();
+      if (next) {
+        const taken = await User.findOne({
+          username: next,
+          _id: { $ne: user._id },
+        }).select("_id");
+        if (taken) {
+          return res
+            .status(400)
+            .json({ message: "That username is already taken." });
+        }
+        user.username = next;
+      } else {
+        user.username = undefined;
+      }
+    }
+
+    /* ---------- socialAccounts: object {youtube,linkedin,...} → array ---------- */
+    if (body.socialAccounts != null) {
+      const PLATFORM_MAP = {
+        youtube: "YouTube",
+        yt: "YouTube",
+        instagram: "Instagram",
+        ig: "Instagram",
+        facebook: "Facebook",
+        fb: "Facebook",
+        linkedin: "LinkedIn",
+        li: "LinkedIn",
+        twitter: "X-Twitter",
+        x: "X-Twitter",
+        "x-twitter": "X-Twitter",
+      };
+      const ALLOWED = new Set([
+        "Instagram",
+        "Facebook",
+        "LinkedIn",
+        "X-Twitter",
+        "YouTube",
+      ]);
+
+      const existing = Array.isArray(user.socialAccounts)
+        ? [...user.socialAccounts]
+        : [];
+
+      const upsertPlatform = (platform, profileUrl, handle) => {
+        if (!ALLOWED.has(platform)) return;
+        const url = String(profileUrl || "").trim();
+        const h = String(handle || "").trim();
+        const idx = existing.findIndex(
+          (s) => String(s.platform) === platform
+        );
+        if (!url && !h) {
+          // empty → remove that platform
+          if (idx >= 0) existing.splice(idx, 1);
+          return;
+        }
+        const row = {
+          platform,
+          profileUrl: url,
+          handle: h,
+          verified: false,
+          connectedAt: new Date(),
+        };
+        if (idx >= 0) {
+          existing[idx] = {
+            ...existing[idx],
+            profileUrl: url || existing[idx].profileUrl,
+            handle: h || existing[idx].handle,
+          };
+        } else {
+          existing.push(row);
+        }
+      };
+
+      if (Array.isArray(body.socialAccounts)) {
+        body.socialAccounts.forEach((row) => {
+          if (!row || !row.platform) return;
+          const key = String(row.platform).toLowerCase();
+          const platform =
+            PLATFORM_MAP[key] ||
+            (ALLOWED.has(row.platform) ? row.platform : null);
+          if (!platform) return;
+          upsertPlatform(platform, row.profileUrl, row.handle);
+        });
+      } else if (typeof body.socialAccounts === "object") {
+        Object.entries(body.socialAccounts).forEach(([k, v]) => {
+          const platform = PLATFORM_MAP[String(k).toLowerCase()];
+          if (!platform) return;
+          const val = v == null ? "" : String(v);
+          upsertPlatform(platform, val, "");
+        });
+      }
+      user.socialAccounts = existing;
+    }
+
+    /* ---------- affiliateProfile merge (public page fields) ---------- */
+    if (body.affiliateProfile != null && typeof body.affiliateProfile === "object") {
+      if (!user.affiliateProfile) user.affiliateProfile = {};
+      const ap = body.affiliateProfile;
+      if (ap.tagline != null) {
+        user.affiliateProfile.tagline = String(ap.tagline).trim().slice(0, 160);
+      }
+      if (Array.isArray(ap.niches)) {
+        user.affiliateProfile.niches = ap.niches
+          .map((n) => String(n).trim())
+          .filter(Boolean)
+          .slice(0, 20);
+      }
+      if (ap.featuredTutorialUrl != null) {
+        user.affiliateProfile.featuredTutorialUrl = String(
+          ap.featuredTutorialUrl
+        ).trim();
+      }
+      if (ap.featuredTutorialThumb != null) {
+        user.affiliateProfile.featuredTutorialThumb = String(
+          ap.featuredTutorialThumb
+        ).trim();
+      }
+      if (ap.successRate != null && !Number.isNaN(Number(ap.successRate))) {
+        user.affiliateProfile.successRate = Number(ap.successRate);
+      }
+      if (
+        ap.conversionRate != null &&
+        !Number.isNaN(Number(ap.conversionRate))
+      ) {
+        user.affiliateProfile.conversionRate = Number(ap.conversionRate);
+      }
+      if (ap.clientReach != null && !Number.isNaN(Number(ap.clientReach))) {
+        user.affiliateProfile.clientReach = Number(ap.clientReach);
+      }
+      if (Array.isArray(ap.mediaAssets)) {
+        user.affiliateProfile.mediaAssets = ap.mediaAssets
+          .map((m) => ({
+            url: String(m.url || "").trim(),
+            fullUrl: String(m.fullUrl || m.url || "").trim(),
+            alt: String(m.alt || "").trim(),
+          }))
+          .filter((m) => m.url)
+          .slice(0, 24);
+      }
+      if (Array.isArray(ap.achievements)) {
+        user.affiliateProfile.achievements = ap.achievements
+          .map((a) => String(a).trim())
+          .filter(Boolean)
+          .slice(0, 12);
+      }
+      // tracking prefs sometimes sent here too
+      if (ap.cookieDays != null) {
+        const d = Number(ap.cookieDays);
+        if ([30, 90, 180].includes(d)) user.affiliateProfile.cookieDays = d;
+      }
+      if (ap.postbackUrl != null) {
+        user.affiliateProfile.postbackUrl = String(ap.postbackUrl).trim();
+      }
+      if (ap.autoPayoutThreshold != null) {
+        const t = Number(ap.autoPayoutThreshold);
+        if (!Number.isNaN(t) && t >= 0)
+          user.affiliateProfile.autoPayoutThreshold = t;
+      }
+      // never wipe storeConfig / wallet-related keys
     }
 
     if (body.newPassword) {

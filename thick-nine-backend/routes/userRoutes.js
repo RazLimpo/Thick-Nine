@@ -149,6 +149,7 @@ router.get("/:id/public", async (req, res) => {
         [
           "fullName",
           "displayName",
+          "username",
           "tagline",
           "bio",
           "avatar",
@@ -168,9 +169,11 @@ router.get("/:id/public", async (req, res) => {
           "escrowPref",
           "profileVisibility",
           "orderVisibility",
+          "settings",
           "twoFactorEnabled",
           "isVerified",
           "emailVerified",
+          "isEmailVerified",
           "onlineStatus",
           "memberSince",
           "createdAt",
@@ -181,6 +184,11 @@ router.get("/:id/public", async (req, res) => {
           "paymentMethods",
           "metrics",
           "responseTime",
+          "socialAccounts",
+          "affiliateProfile",
+          "referralCode",
+          "level",
+          "rank",
         ].join(" ")
       )
       .lean();
@@ -191,7 +199,12 @@ router.get("/:id/public", async (req, res) => {
         .json({ success: false, message: "User not found." });
     }
 
-    if (user.profileVisibility === false) {
+    // Prefer settings.publicProfile; fall back to legacy profileVisibility
+    const isPublic =
+      user.settings && typeof user.settings.publicProfile === "boolean"
+        ? user.settings.publicProfile
+        : user.profileVisibility !== false;
+    if (!isPublic) {
       return res.status(403).json({
         success: false,
         message: "This profile is not public.",
@@ -387,16 +400,59 @@ router.get("/:id/public", async (req, res) => {
       mutual = [];
     }
 
+    const ap = user.affiliateProfile || {};
+    const socialAccounts = Array.isArray(user.socialAccounts)
+      ? user.socialAccounts
+      : [];
+    // object form for affiliate-profile client convenience
+    const socialObject = {};
+    socialAccounts.forEach((s) => {
+      const p = String(s.platform || "").toLowerCase();
+      const url = s.profileUrl || s.handle || "";
+      if (!url) return;
+      if (p.includes("you")) socialObject.youtube = url;
+      else if (p.includes("linked")) socialObject.linkedin = url;
+      else if (p.includes("insta")) socialObject.instagram = url;
+      else if (p.includes("face")) socialObject.facebook = url;
+      else if (p.includes("twitter") || p === "x" || p.includes("x-")) {
+        socialObject.twitter = url;
+        socialObject.x = url;
+      }
+    });
+
     return res.json({
       success: true,
       user: {
         _id: user._id,
         fullName: user.fullName,
         displayName: user.displayName || user.fullName,
-        tagline: user.tagline || "",
+        username: user.username || "",
+        tagline: user.tagline || ap.tagline || "",
         bio: user.bio || "",
         avatar: user.avatar || user.profilePicture || "/default-avatar.png",
         coverImage: user.coverImage || "",
+        referralCode: user.referralCode || "",
+        socialAccounts,
+        socialAccountsObject: socialObject,
+        // flattened for affiliate-profile client which reads user.socialAccounts as object
+        ...socialObject,
+        affiliateProfile: {
+          tagline: ap.tagline || "",
+          niches: ap.niches || [],
+          featuredTutorialUrl:
+            ap.featuredTutorialUrl || ap.storeConfig?.featuredVideoUrl || "",
+          featuredTutorialThumb: ap.featuredTutorialThumb || "",
+          rank: ap.currentTier || user.rank || "",
+          tier: ap.currentTier || "",
+          successRate: ap.successRate ?? null,
+          conversionRate: ap.conversionRate ?? null,
+          clientReach: ap.clientReach ?? null,
+          mediaAssets: ap.mediaAssets || [],
+          achievements: ap.achievements || [],
+          storeConfig: ap.storeConfig || {},
+        },
+        level: user.level || "",
+        rank: ap.currentTier || user.rank || "",
         location,
         timezone: user.timezone || "",
         languages: user.languages || [],
