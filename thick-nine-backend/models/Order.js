@@ -196,10 +196,19 @@ const OrderSchema = new mongoose.Schema(
       enum: ["none", "buyer", "seller", "admin"],
       default: "none",
     },
-
+    
+    
+    // Client → freelancer (existing)
     buyerRating: { type: Number, min: 1, max: 5, default: null },
     buyerReview: { type: String, default: "", maxlength: 2000 },
     ratedAt: { type: Date, default: null },
+
+    // Freelancer → client (feedback about the buyer — used on /client-profile/[id]/feedback)
+    sellerRating: { type: Number, min: 1, max: 5, default: null },
+    sellerReview: { type: String, default: "", maxlength: 2000 },
+    sellerRatedAt: { type: Date, default: null },
+    
+    
 
     // Invoice (issued on first download / after complete)
     invoiceNumber: { type: String, default: null, index: true },

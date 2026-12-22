@@ -959,15 +959,22 @@ export default function ClientProfileClient({
 
           <article className="glass-card">
             <header className="glass-card-head">
-              <h2>
-                <i className="fas fa-star" /> Reviews Given{" "}
-                <small>
-                  {stats.avgBuyerRating != null
-                    ? `avg ${stats.avgBuyerRating}`
-                    : `${reviewsGiven.length}`}
-                </small>
-              </h2>
-            </header>
+  <h2>
+    <i className="fas fa-star" /> Reviews Given{" "}
+    <small>
+      {stats.avgBuyerRating != null
+        ? `avg ${stats.avgBuyerRating}`
+        : `${reviewsGiven.length}`}
+    </small>
+  </h2>
+  <Link
+    href={`/client-profile/${userId}/feedback`}
+    className="cp-link-all"
+    style={{ fontSize: "0.85rem", fontWeight: 600 }}
+  >
+    View all feedback
+  </Link>
+</header>
             <div className="glass-card-body">
               {reviewsGiven.length === 0 ? (
                 <p className="cp-muted-sm" style={{ margin: 0 }}>
