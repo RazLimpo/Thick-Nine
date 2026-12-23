@@ -792,6 +792,45 @@ exports.getPublicAffiliateStore = async (req, res) => {
       user.wallet?.lifetimeEarnings || user.metrics?.totalEarnings || 0;
     const rankInfo = getRankFromLifetime(lifetime);
 
+    const storeConfig = user.affiliateProfile?.storeConfig || {};
+    // Canonical handpicked list (dashboard POST /api/affiliate/store/services)
+    const pins = Array.isArray(storeConfig.pinnedServices)
+      ? [...storeConfig.pinnedServices]
+      : Array.isArray(user.storeConfig?.pinnedServices)
+        ? [...user.storeConfig.pinnedServices]
+        : [];
+    pins.sort(
+      (a, b) => (Number(a.displayOrder) || 0) - (Number(b.displayOrder) || 0)
+    );
+
+    let services = [];
+    if (pins.length > 0) {
+      try {
+        const Service = require("../models/Service");
+        const ids = pins
+          .map((p) => p.serviceId || p.id || p._id)
+          .filter(Boolean);
+        const found = await Service.find({ _id: { $in: ids } })
+          .select(
+            "title price images category deliveryTime rating featured sponsored status sellerId"
+          )
+          .populate("sellerId", "level isVerified fullName displayName")
+          .lean();
+        const byId = new Map(found.map((s) => [String(s._id), s]));
+        services = ids
+          .map((id) => byId.get(String(id)))
+          .filter(Boolean)
+          .filter((s) => {
+            // Public store: hide paused/draft when status exists
+            if (!s.status) return true;
+            return s.status === "active";
+          });
+      } catch (e) {
+        console.warn("getPublicAffiliateStore populate services:", e.message);
+        services = [];
+      }
+    }
+
     res.json({
       success: true,
       storeOwner: {
@@ -803,7 +842,10 @@ exports.getPublicAffiliateStore = async (req, res) => {
         bio: user.bio,
         referralCode: user.referralCode,
       },
-      storeConfig: user.affiliateProfile?.storeConfig || {},
+      storeConfig,
+      // Hydrated cards for profile / public storefront (respects delete on dashboard)
+      services,
+      pinnedServices: pins,
       prestigeBadge:
         user.affiliateProfile?.prestigeBadge || rankInfo.badge || "Rising Marketer",
       currentTier:

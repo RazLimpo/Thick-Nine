@@ -204,29 +204,26 @@ export default function AffiliateProfileClient({
             : []
       );
 
-      // Recommended / store services for this affiliate
+      // Recommended services = dashboard handpicked pins only
+      // (GET public store; do NOT fall back to generic /api/services — that ignored deletes)
       try {
         const sr = await fetch(
-          `/api/affiliate/store?userId=${encodeURIComponent(userId)}`,
+          `/api/users/affiliate/store/${encodeURIComponent(userId)}`,
           { headers: getAuthHeaders(), cache: "no-store" }
         );
         const sd = await sr.json().catch(() => ({}));
         let list: ServiceItem[] = [];
-        if (Array.isArray(sd)) list = sd;
-        else if (Array.isArray(sd.services)) list = sd.services;
-        else if (Array.isArray(sd.items)) list = sd.items;
-        if (list.length === 0) {
-          // fallback: marketplace services tagged by affiliate (optional)
-          const fr = await fetch(
-            `/api/services?affiliateId=${encodeURIComponent(userId)}&limit=6`,
-            { headers: { Accept: "application/json" }, cache: "no-store" }
+        if (Array.isArray(sd.services)) {
+          list = sd.services;
+        } else if (Array.isArray(sd.storeConfig?.pinnedServices)) {
+          // pins without populated services — map ids only (rare)
+          list = sd.storeConfig.pinnedServices.map(
+            (p: { serviceId?: string; _id?: string }) => ({
+              _id: String(p.serviceId || p._id || ""),
+              id: String(p.serviceId || p._id || ""),
+              title: "Service",
+            })
           );
-          const fd = await fr.json().catch(() => ({}));
-          list = Array.isArray(fd)
-            ? fd
-            : Array.isArray(fd.services)
-              ? fd.services
-              : [];
         }
         setServices(list.slice(0, 9));
       } catch {
