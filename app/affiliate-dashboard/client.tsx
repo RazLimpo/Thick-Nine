@@ -345,6 +345,10 @@ export default function AffiliateDashboardClient() {
   const [fileNameDisplay, setFileNameDisplay] = useState<string>('');
   const [serviceSearch, setServiceSearch] = useState<string>('');
   const [selectedServices, setSelectedServices] = useState<HandpickedService[]>([]);
+  /** Raw pins from profile until marketplace list can resolve titles/images */
+  const [pendingPinned, setPendingPinned] = useState<
+    { serviceId?: string | number; id?: string | number; _id?: string | number; displayOrder?: number }[]
+  >([]);
   const [dragSourceIndex, setDragSourceIndex] = useState<number | null>(null);
 
   // Tier & Progression State
@@ -461,6 +465,14 @@ export default function AffiliateDashboardClient() {
                 setVideoEmbedSrc(emb);
                 setVideoPreviewType('embed');
               }
+            }
+            // Restore handpicked list (was missing — only title/description/video were applied)
+            const pins = Array.isArray(config.pinnedServices)
+              ? config.pinnedServices
+              : [];
+            setPendingPinned(pins);
+            if (pins.length === 0) {
+              setSelectedServices([]);
             }
           }
 
@@ -851,6 +863,42 @@ export default function AffiliateDashboardClient() {
 
     return () => controller.abort();
   }, []);
+
+  // Hydrate handpicked services from saved pins + marketplace catalog
+  useEffect(() => {
+    if (!pendingPinned.length) {
+      // pins explicitly empty after a clear-save — leave list empty once we know profile loaded
+      return;
+    }
+    if (!marketplaceServices.length) return;
+
+    const sorted = [...pendingPinned].sort(
+      (a, b) => (Number(a.displayOrder) || 0) - (Number(b.displayOrder) || 0)
+    );
+
+    const hydrated: HandpickedService[] = [];
+    for (const p of sorted) {
+      const id = String(p.serviceId ?? p.id ?? p._id ?? "");
+      if (!id) continue;
+      const match = marketplaceServices.find(
+        (s) => String(s.id) === id || String(s._id) === id
+      );
+      if (match) {
+        hydrated.push(match);
+      } else {
+        // Still show a row so trash/remove works even if catalog miss
+        hydrated.push({
+          id,
+          _id: id,
+          title: "Service",
+          category: "",
+          price: 0,
+          img: "/default-service.png",
+        });
+      }
+    }
+    setSelectedServices(hydrated);
+  }, [pendingPinned, marketplaceServices]);
 
   // Fetch payouts history
   useEffect(() => {
@@ -1314,33 +1362,42 @@ export default function AffiliateDashboardClient() {
 
   const handleSavePinnedServices = async (updatedServicesList: HandpickedService[]) => {
     setSelectedServices(updatedServicesList);
+    // Keep pending pins aligned so a remount/rehydrate does not resurrect deleted items
+    setPendingPinned(
+      updatedServicesList.map((srv, idx) => ({
+        serviceId: srv.id ?? srv._id,
+        displayOrder: idx,
+      }))
+    );
 
     if (!authToken) return;
 
     try {
-      const formattedServices = updatedServicesList.map((srv, idx) => ({
-        serviceId: srv.id ?? srv._id,
-        displayOrder: idx
-      })).filter((s) => s.serviceId != null && s.serviceId !== "");
+      const formattedServices = updatedServicesList
+        .map((srv, idx) => ({
+          serviceId: srv.id ?? srv._id,
+          displayOrder: idx,
+        }))
+        .filter((s) => s.serviceId != null && s.serviceId !== "");
 
-      const res = await fetch('/api/affiliate/store/services', {
-        method: 'POST',
+      const res = await fetch("/api/affiliate/store/services", {
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${authToken}`
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${authToken}`,
         },
-        body: JSON.stringify({ services: formattedServices })
+        body: JSON.stringify({ services: formattedServices }),
       });
 
       const data = await res.json();
       if (res.ok && data.success) {
-        triggerToast('Handpicked services updated!');
+        triggerToast("Handpicked services updated!");
       } else {
-        triggerToast(data.msg || 'Failed to save services ordering', 'removed');
+        triggerToast(data.msg || "Failed to save services ordering", "removed");
       }
     } catch (err) {
-      console.error('Error saving handpicked services:', err);
-      triggerToast('Server error saving services', 'removed');
+      console.error("Error saving handpicked services:", err);
+      triggerToast("Server error saving services", "removed");
     }
   };
 
