@@ -217,9 +217,6 @@ const formatUserPayload = (user) => {
       orderRequests: settings.smsNotifications !== false,
       promotional: settings.marketingEmails === true,
     },
-    socialAccounts: userObj.socialAccounts || [],
-    affiliateProfile: userObj.affiliateProfile || {},
-    referralCode: userObj.referralCode || "",
   };
 };
 
@@ -539,173 +536,6 @@ exports.updateUserProfile = async (req, res) => {
 
     if (typeof body.twoFactorEnabled === "boolean") {
       user.twoFactorEnabled = body.twoFactorEnabled;
-    }
-
-    /* ---------- username (sparse unique) ---------- */
-    if (body.username != null) {
-      const next = String(body.username)
-        .replace(/^@/, "")
-        .trim()
-        .toLowerCase();
-      if (next) {
-        const taken = await User.findOne({
-          username: next,
-          _id: { $ne: user._id },
-        }).select("_id");
-        if (taken) {
-          return res
-            .status(400)
-            .json({ message: "That username is already taken." });
-        }
-        user.username = next;
-      } else {
-        user.username = undefined;
-      }
-    }
-
-    /* ---------- socialAccounts: object {youtube,linkedin,...} → array ---------- */
-    if (body.socialAccounts != null) {
-      const PLATFORM_MAP = {
-        youtube: "YouTube",
-        yt: "YouTube",
-        instagram: "Instagram",
-        ig: "Instagram",
-        facebook: "Facebook",
-        fb: "Facebook",
-        linkedin: "LinkedIn",
-        li: "LinkedIn",
-        twitter: "X-Twitter",
-        x: "X-Twitter",
-        "x-twitter": "X-Twitter",
-      };
-      const ALLOWED = new Set([
-        "Instagram",
-        "Facebook",
-        "LinkedIn",
-        "X-Twitter",
-        "YouTube",
-      ]);
-
-      const existing = Array.isArray(user.socialAccounts)
-        ? [...user.socialAccounts]
-        : [];
-
-      const upsertPlatform = (platform, profileUrl, handle) => {
-        if (!ALLOWED.has(platform)) return;
-        const url = String(profileUrl || "").trim();
-        const h = String(handle || "").trim();
-        const idx = existing.findIndex(
-          (s) => String(s.platform) === platform
-        );
-        if (!url && !h) {
-          // empty → remove that platform
-          if (idx >= 0) existing.splice(idx, 1);
-          return;
-        }
-        const row = {
-          platform,
-          profileUrl: url,
-          handle: h,
-          verified: false,
-          connectedAt: new Date(),
-        };
-        if (idx >= 0) {
-          existing[idx] = {
-            ...existing[idx],
-            profileUrl: url || existing[idx].profileUrl,
-            handle: h || existing[idx].handle,
-          };
-        } else {
-          existing.push(row);
-        }
-      };
-
-      if (Array.isArray(body.socialAccounts)) {
-        body.socialAccounts.forEach((row) => {
-          if (!row || !row.platform) return;
-          const key = String(row.platform).toLowerCase();
-          const platform =
-            PLATFORM_MAP[key] ||
-            (ALLOWED.has(row.platform) ? row.platform : null);
-          if (!platform) return;
-          upsertPlatform(platform, row.profileUrl, row.handle);
-        });
-      } else if (typeof body.socialAccounts === "object") {
-        Object.entries(body.socialAccounts).forEach(([k, v]) => {
-          const platform = PLATFORM_MAP[String(k).toLowerCase()];
-          if (!platform) return;
-          const val = v == null ? "" : String(v);
-          upsertPlatform(platform, val, "");
-        });
-      }
-      user.socialAccounts = existing;
-    }
-
-    /* ---------- affiliateProfile merge (public page fields) ---------- */
-    if (body.affiliateProfile != null && typeof body.affiliateProfile === "object") {
-      if (!user.affiliateProfile) user.affiliateProfile = {};
-      const ap = body.affiliateProfile;
-      if (ap.tagline != null) {
-        user.affiliateProfile.tagline = String(ap.tagline).trim().slice(0, 160);
-      }
-      if (Array.isArray(ap.niches)) {
-        user.affiliateProfile.niches = ap.niches
-          .map((n) => String(n).trim())
-          .filter(Boolean)
-          .slice(0, 20);
-      }
-      if (ap.featuredTutorialUrl != null) {
-        user.affiliateProfile.featuredTutorialUrl = String(
-          ap.featuredTutorialUrl
-        ).trim();
-      }
-      if (ap.featuredTutorialThumb != null) {
-        user.affiliateProfile.featuredTutorialThumb = String(
-          ap.featuredTutorialThumb
-        ).trim();
-      }
-      if (ap.successRate != null && !Number.isNaN(Number(ap.successRate))) {
-        user.affiliateProfile.successRate = Number(ap.successRate);
-      }
-      if (
-        ap.conversionRate != null &&
-        !Number.isNaN(Number(ap.conversionRate))
-      ) {
-        user.affiliateProfile.conversionRate = Number(ap.conversionRate);
-      }
-      if (ap.clientReach != null && !Number.isNaN(Number(ap.clientReach))) {
-        user.affiliateProfile.clientReach = Number(ap.clientReach);
-      }
-      if (Array.isArray(ap.mediaAssets)) {
-        user.affiliateProfile.mediaAssets = ap.mediaAssets
-          .map((m) => ({
-            url: String(m.url || "").trim(),
-            fullUrl: String(m.fullUrl || m.url || "").trim(),
-            alt: String(m.alt || "").trim(),
-          }))
-          .filter((m) => m.url)
-          .slice(0, 24);
-      }
-      if (Array.isArray(ap.achievements)) {
-        user.affiliateProfile.achievements = ap.achievements
-          .map((a) => String(a).trim())
-          .filter(Boolean)
-          .slice(0, 12);
-      }
-      // tracking prefs sometimes sent here too
-      if (ap.cookieDays != null) {
-        const d = Number(ap.cookieDays);
-        if ([30, 90, 180].includes(d)) user.affiliateProfile.cookieDays = d;
-      }
-      if (ap.postbackUrl != null) {
-        user.affiliateProfile.postbackUrl = String(ap.postbackUrl).trim();
-      }
-      if (ap.autoPayoutThreshold != null) {
-        const t = Number(ap.autoPayoutThreshold);
-        if (!Number.isNaN(t) && t >= 0)
-          user.affiliateProfile.autoPayoutThreshold = t;
-      }
-      // never wipe storeConfig / wallet-related keys
     }
 
     if (body.newPassword) {
@@ -1120,6 +950,244 @@ exports.uploadProfileMedia = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: error.message || "Upload failed.",
+    });
+  }
+};
+
+/* ===========================================================
+   CLIENT FEEDBACK ANALYSIS
+   GET /api/users/:id/feedback
+   =========================================================== */
+
+/**
+ * @route   GET /api/users/:id/feedback
+ * @desc    Hiring stats + feedback received (seller→client) + reviews given (client→seller)
+ * @access  Public if profile is public; owner always allowed when JWT present
+ */
+exports.getClientFeedback = async (req, res) => {
+  try {
+    const id = req.params.id;
+    if (!id || !mongoose.Types.ObjectId.isValid(String(id))) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Invalid user id." });
+    }
+
+    const clientOid = new mongoose.Types.ObjectId(String(id));
+    const Order = require("../models/Order");
+
+    const user = await User.findById(clientOid)
+      .select(
+        "fullName displayName avatar tagline isActive settings profileVisibility"
+      )
+      .lean();
+
+    if (!user || user.isActive === false) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Profile not found." });
+    }
+
+    const publicOk =
+      user.settings?.publicProfile !== false &&
+      user.profileVisibility !== "private" &&
+      user.profileVisibility !== false;
+
+    const viewerId = req.user && (req.user._id || req.user.id);
+    const isOwner = viewerId && String(viewerId) === String(clientOid);
+
+    if (!publicOk && !isOwner) {
+      return res.status(403).json({
+        success: false,
+        message: "This profile is private.",
+      });
+    }
+
+    const displayName = user.displayName || user.fullName || "Client";
+
+    const moneyLocal = (n) => {
+      const x = Number(n);
+      return Number.isFinite(x) ? Math.round(x * 100) / 100 : 0;
+    };
+
+    const [agg] = await Order.aggregate([
+      { $match: { clientId: clientOid } },
+      {
+        $group: {
+          _id: null,
+          totalHires: { $sum: 1 },
+          completed: {
+            $sum: { $cond: [{ $eq: ["$status", "completed"] }, 1, 0] },
+          },
+          totalSpent: {
+            $sum: {
+              $cond: [
+                {
+                  $in: [
+                    "$status",
+                    [
+                      "completed",
+                      "in_escrow",
+                      "revision_requested",
+                      "disputed",
+                    ],
+                  ],
+                },
+                { $ifNull: ["$grandTotal", 0] },
+                0,
+              ],
+            },
+          },
+          completedSpend: {
+            $sum: {
+              $cond: [
+                { $eq: ["$status", "completed"] },
+                { $ifNull: ["$grandTotal", 0] },
+                0,
+              ],
+            },
+          },
+        },
+      },
+    ]);
+
+    const totalHires = agg?.totalHires || 0;
+    const completed = agg?.completed || 0;
+    const totalSpent = moneyLocal(agg?.totalSpent);
+    const avgProject =
+      completed > 0 ? moneyLocal((agg?.completedSpend || 0) / completed) : 0;
+
+    const sellerCounts = await Order.aggregate([
+      { $match: { clientId: clientOid } },
+      { $group: { _id: "$sellerId", n: { $sum: 1 } } },
+    ]);
+    const uniqueSellers = sellerCounts.length;
+    const repeatSellers = sellerCounts.filter((s) => s.n >= 2).length;
+    const repeatHireRate =
+      uniqueSellers > 0
+        ? Math.round((repeatSellers / uniqueSellers) * 100)
+        : 0;
+
+    const receivedRaw = await Order.find({
+      clientId: clientOid,
+      status: "completed",
+      sellerRating: { $ne: null, $gte: 1 },
+    })
+      .sort({ sellerRatedAt: -1, updatedAt: -1 })
+      .limit(100)
+      .populate(
+        "sellerId",
+        "fullName displayName avatar isVerified professionalTitle level"
+      )
+      .populate("serviceId", "title category")
+      .select(
+        "sellerRating sellerReview sellerRatedAt grandTotal createdAt deliveredAt completedAt serviceId sellerId orderNumber"
+      )
+      .lean();
+
+    const dist = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+    const feedbackReceived = receivedRaw.map((o) => {
+      const r = Number(o.sellerRating) || 0;
+      if (r >= 1 && r <= 5) dist[r] = (dist[r] || 0) + 1;
+      const seller = o.sellerId || {};
+      const start = o.createdAt ? new Date(o.createdAt).getTime() : null;
+      const end = o.completedAt || o.deliveredAt || o.sellerRatedAt;
+      const endMs = end ? new Date(end).getTime() : null;
+      let durationLabel = null;
+      if (start && endMs && endMs >= start) {
+        const days = Math.max(1, Math.round((endMs - start) / 86400000));
+        durationLabel =
+          days < 30
+            ? `${days} day${days === 1 ? "" : "s"}`
+            : `${Math.round(days / 30)} mo`;
+      }
+      return {
+        _id: String(o._id),
+        orderNumber: o.orderNumber || String(o._id).slice(-6),
+        rating: r,
+        review: o.sellerReview || "",
+        ratedAt: o.sellerRatedAt || null,
+        paid: moneyLocal(o.grandTotal),
+        durationLabel,
+        serviceTitle: (o.serviceId && o.serviceId.title) || "Service",
+        category: (o.serviceId && o.serviceId.category) || null,
+        seller: {
+          _id: seller._id ? String(seller._id) : null,
+          name: seller.displayName || seller.fullName || "Freelancer",
+          avatar: seller.avatar || null,
+          isVerified: Boolean(seller.isVerified),
+          title: seller.professionalTitle || seller.level || null,
+        },
+      };
+    });
+
+    const givenRaw = await Order.find({
+      clientId: clientOid,
+      status: "completed",
+      buyerRating: { $ne: null, $gte: 1 },
+    })
+      .sort({ ratedAt: -1, updatedAt: -1 })
+      .limit(100)
+      .populate("sellerId", "fullName displayName avatar isVerified")
+      .populate("serviceId", "title category")
+      .select(
+        "buyerRating buyerReview ratedAt grandTotal serviceId sellerId orderNumber"
+      )
+      .lean();
+
+    const reviewsGiven = givenRaw.map((o) => {
+      const seller = o.sellerId || {};
+      return {
+        _id: String(o._id),
+        orderNumber: o.orderNumber || String(o._id).slice(-6),
+        rating: Number(o.buyerRating) || 0,
+        review: o.buyerReview || "",
+        ratedAt: o.ratedAt || null,
+        paid: moneyLocal(o.grandTotal),
+        serviceTitle: (o.serviceId && o.serviceId.title) || "Service",
+        category: (o.serviceId && o.serviceId.category) || null,
+        seller: {
+          _id: seller._id ? String(seller._id) : null,
+          name: seller.displayName || seller.fullName || "Freelancer",
+          avatar: seller.avatar || null,
+          isVerified: Boolean(seller.isVerified),
+        },
+      };
+    });
+
+    const receivedCount = feedbackReceived.length;
+    const distTotal = Object.values(dist).reduce((a, b) => a + b, 0);
+
+    return res.json({
+      success: true,
+      client: {
+        _id: String(user._id),
+        displayName,
+        avatar: user.avatar || null,
+        tagline: user.tagline || null,
+      },
+      stats: {
+        totalHires,
+        completed,
+        totalSpent,
+        avgProjectSize: avgProject,
+        repeatHireRate,
+        uniqueSellers,
+        feedbackReceivedCount: receivedCount,
+        reviewsGivenCount: reviewsGiven.length,
+      },
+      ratingDistribution: {
+        counts: dist,
+        total: distTotal,
+      },
+      feedbackReceived,
+      reviewsGiven,
+    });
+  } catch (err) {
+    console.error("GET /users/:id/feedback:", err);
+    return res.status(500).json({
+      success: false,
+      message: err.message || "Failed to load feedback.",
     });
   }
 };
