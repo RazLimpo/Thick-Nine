@@ -32,10 +32,11 @@
   top: 40px;
 }
 
+/* Circular avatar hero (prototype) — padding so photo isn’t edge-clipped */
 .glass-sidebar-widget {
   background: var(--glass-bg);
   border-radius: 24px;
-  padding: 0;
+  padding: 40px 30px 0;
   overflow: hidden;
   color: white;
   border: 1px solid rgba(255, 255, 255, 0.1);
@@ -43,47 +44,35 @@
   text-align: center;
 }
 
-/* Full-bleed photo covers the top hero area (was patterned circle cutout) */
-.profile-hero-media {
+.profile-avatar-wrapper {
   position: relative;
-  width: 100%;
-  aspect-ratio: 1 / 1;
-  max-height: 320px;
-  background: #0f172a;
-  /* very thin faint ash border around the image edges */
-  box-shadow: inset 0 0 0 1px rgba(180, 186, 196, 0.55);
-  border-bottom: 1px solid rgba(180, 186, 196, 0.35);
-  overflow: hidden;
+  width: 140px;
+  height: 140px;
+  margin: 0 auto 20px;
 }
 
-.profile-hero-media img,
-.profile-hero-photo {
-  width: 100%;
-  height: 100%;
+.profile-avatar-wrapper img {
+  width: 140px;
+  height: 140px;
   object-fit: cover;
-  object-position: center top;
+  object-position: center center;
+  border-radius: 50%;
+  border: 4px solid rgba(255, 255, 255, 0.2);
+  padding: 5px;
+  box-sizing: border-box;
   display: block;
-  border: none;
-  border-radius: 0;
-  padding: 0;
+  background: #1e293b;
 }
 
-/* Soft edge frame (thin ash) sitting on top of the photo */
-.profile-hero-media::after {
-  content: "";
-  pointer-events: none;
-  position: absolute;
-  inset: 0;
-  border: 1px solid rgba(176, 182, 192, 0.45);
-  border-radius: 0;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+/* Text-only presence (no status dot on avatar) */
+.status-indicator {
+  display: none !important;
 }
 
 .profile-info {
-  padding: 22px 28px 8px;
+  padding: 0 0 8px;
 }
 
-/* Text-only presence (no status dot) */
 .presence-text {
   display: inline-flex;
   align-items: center;
@@ -100,9 +89,9 @@
 .presence-text.is-away { color: #fbbf24; }
 .presence-text.is-offline { color: #94a3b8; }
 
-/* legacy class kept for safety — hidden */
-.profile-avatar-wrapper,
-.status-indicator {
+/* Old full-bleed hero (kept but unused) */
+.profile-hero-media,
+.profile-hero-photo {
   display: none !important;
 }
 
@@ -668,36 +657,55 @@
 
 .mjob-card:hover { transform: translateY(-5px); }
 
-/* 1. Visual Header & Manual Hover Slider */
-.mjob-visual-header { 
-  height: 180px; 
-  position: relative; 
-  overflow: hidden; 
+/* 1. Visual Header & Hover Slider (1–3 images; width set inline from JS) */
+.mjob-visual-header {
+  height: 180px;
+  position: relative;
+  overflow: hidden;
+  background: #e2e8f0;
 }
 
 .mjob-slider-wrapper {
-  width: 300%; /* Holds 3 images side-by-side */
   height: 100%;
   display: flex;
+  flex-wrap: nowrap;
   transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .mjob-slide {
-  width: 33.33%;
   height: 100%;
+  flex-shrink: 0;
   background-size: cover;
   background-position: center;
+  background-repeat: no-repeat;
+  background-color: #e2e8f0;
 }
 
-/* User-Triggered Manual Slide Animation on Hover */
-.mjob-card:hover .mjob-slider-wrapper {
-  animation: manualSlide 9s infinite alternate; 
+/* Single image: no animation */
+.mjob-card:hover .mjob-slider-wrapper.slides-1 {
+  animation: none;
+  transform: none;
 }
 
-@keyframes manualSlide {
+/* 2 images */
+.mjob-card:hover .mjob-slider-wrapper.slides-2 {
+  animation: manualSlide2 6s infinite alternate;
+}
+
+@keyframes manualSlide2 {
+  0%, 40% { transform: translateX(0); }
+  60%, 100% { transform: translateX(-50%); }
+}
+
+/* 3 images (default prototype) */
+.mjob-card:hover .mjob-slider-wrapper.slides-3 {
+  animation: manualSlide3 9s infinite alternate;
+}
+
+@keyframes manualSlide3 {
   0%, 30% { transform: translateX(0); }
-  33%, 63% { transform: translateX(-33.33%); }
-  66%, 100% { transform: translateX(-66.66%); }
+  33%, 63% { transform: translateX(-33.333%); }
+  66%, 100% { transform: translateX(-66.666%); }
 }
 
 /* 2. Sliding Dots Indicators */
@@ -719,14 +727,44 @@
   transition: all 0.3s ease;
 }
 
-/* Animate dots to match the image being shown */
-.mjob-card:hover .dot:nth-child(1) { animation: activeDot1 9s infinite alternate; }
-.mjob-card:hover .dot:nth-child(2) { animation: activeDot2 9s infinite alternate; }
-.mjob-card:hover .dot:nth-child(3) { animation: activeDot3 9s infinite alternate; }
+.mjob-card:hover .slides-2 ~ .mjob-slider-dots .dot:nth-child(1),
+.mjob-card:hover .mjob-visual-header:has(.slides-2) .dot:nth-child(1) {
+  animation: activeDot2a 6s infinite alternate;
+}
+.mjob-card:hover .mjob-visual-header:has(.slides-2) .dot:nth-child(2) {
+  animation: activeDot2b 6s infinite alternate;
+}
+.mjob-card:hover .mjob-visual-header:has(.slides-3) .dot:nth-child(1) {
+  animation: activeDot3a 9s infinite alternate;
+}
+.mjob-card:hover .mjob-visual-header:has(.slides-3) .dot:nth-child(2) {
+  animation: activeDot3b 9s infinite alternate;
+}
+.mjob-card:hover .mjob-visual-header:has(.slides-3) .dot:nth-child(3) {
+  animation: activeDot3c 9s infinite alternate;
+}
 
-@keyframes activeDot1 { 0%, 30% { background: #fff; transform: scale(1.3); } 33%, 100% { background: rgba(255, 255, 255, 0.6); transform: scale(1); } }
-@keyframes activeDot2 { 0%, 30% { background: rgba(255, 255, 255, 0.6); } 33%, 63% { background: #fff; transform: scale(1.3); } 66%, 100% { background: rgba(255, 255, 255, 0.6); } }
-@keyframes activeDot3 { 0%, 63% { background: rgba(255, 255, 255, 0.6); } 66%, 100% { background: #fff; transform: scale(1.3); } }
+@keyframes activeDot2a {
+  0%, 40% { background: #fff; transform: scale(1.3); }
+  60%, 100% { background: rgba(255, 255, 255, 0.6); transform: scale(1); }
+}
+@keyframes activeDot2b {
+  0%, 40% { background: rgba(255, 255, 255, 0.6); transform: scale(1); }
+  60%, 100% { background: #fff; transform: scale(1.3); }
+}
+@keyframes activeDot3a {
+  0%, 30% { background: #fff; transform: scale(1.3); }
+  33%, 100% { background: rgba(255, 255, 255, 0.6); transform: scale(1); }
+}
+@keyframes activeDot3b {
+  0%, 30% { background: rgba(255, 255, 255, 0.6); }
+  33%, 63% { background: #fff; transform: scale(1.3); }
+  66%, 100% { background: rgba(255, 255, 255, 0.6); transform: scale(1); }
+}
+@keyframes activeDot3c {
+  0%, 63% { background: rgba(255, 255, 255, 0.6); transform: scale(1); }
+  66%, 100% { background: #fff; transform: scale(1.3); }
+}
 
 /* 3. Profile Box & Status Badge (Maintained 14px size) */
 .mjob-profile-box { 

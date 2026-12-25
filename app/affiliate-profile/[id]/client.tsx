@@ -467,10 +467,10 @@ export default function AffiliateProfileClient({
           {/* ========== SIDEBAR ========== */}
           <aside className="profile-sidebar">
             <header className="card glass-sidebar-widget">
-              <div className="profile-hero-media">
+              {/* Circular avatar (prototype) — works for any image aspect ratio */}
+              <div className="profile-avatar-wrapper">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  className="profile-hero-photo"
                   src={user.avatar || "/default-avatar.png"}
                   alt={displayName}
                 />
@@ -732,10 +732,27 @@ export default function AffiliateProfileClient({
                 <div className="mjob-container affiliate-shop-grid">
                   {services.map((svc) => {
                     const id = svc._id || svc.id;
-                    const imgs =
-                      svc.images && svc.images.length
-                        ? svc.images.slice(0, 3)
-                        : ["/default-service.png"];
+                    // Normalize gallery URLs (string | {url}) and drop empties
+                    const toUrl = (x: unknown): string => {
+                      if (typeof x === "string") return x.trim();
+                      if (x && typeof x === "object") {
+                        const o = x as {
+                          url?: string;
+                          secure_url?: string;
+                          src?: string;
+                        };
+                        return String(o.url || o.secure_url || o.src || "").trim();
+                      }
+                      return "";
+                    };
+                    const imgs = (
+                      Array.isArray(svc.images) && svc.images.length
+                        ? svc.images.map(toUrl).filter(Boolean)
+                        : []
+                    ).slice(0, 3);
+                    const gallery =
+                      imgs.length > 0 ? imgs : ["/default-service.png"];
+                    const slideCount = gallery.length;
                     const level =
                       svc.level || svc.sellerId?.level || "Seller";
                     return (
@@ -749,18 +766,27 @@ export default function AffiliateProfileClient({
                           {displayName.split(" ")[0]}&apos;s Pick
                         </div>
                         <div className="mjob-visual-header">
-                          <div className="mjob-slider-wrapper">
-                            {imgs.map((src, i) => (
+                          <div
+                            className={`mjob-slider-wrapper slides-${slideCount}`}
+                            style={{
+                              width: `${slideCount * 100}%`,
+                            }}
+                          >
+                            {gallery.map((src, i) => (
                               <div
                                 key={`${id}-img-${i}`}
                                 className="mjob-slide"
-                                style={{ backgroundImage: `url('${src}')` }}
+                                style={{
+                                  width: `${100 / slideCount}%`,
+                                  flex: `0 0 ${100 / slideCount}%`,
+                                  backgroundImage: `url("${src.replace(/"/g, "")}")`,
+                                }}
                               />
                             ))}
                           </div>
-                          {imgs.length > 1 && (
+                          {slideCount > 1 && (
                             <div className="mjob-slider-dots">
-                              {imgs.map((_, i) => (
+                              {gallery.map((_, i) => (
                                 <span
                                   key={i}
                                   className={`dot ${i === 0 ? "active" : ""}`}
