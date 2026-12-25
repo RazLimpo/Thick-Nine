@@ -959,22 +959,15 @@ export default function ClientProfileClient({
 
           <article className="glass-card">
             <header className="glass-card-head">
-  <h2>
-    <i className="fas fa-star" /> Reviews Given{" "}
-    <small>
-      {stats.avgBuyerRating != null
-        ? `avg ${stats.avgBuyerRating}`
-        : `${reviewsGiven.length}`}
-    </small>
-  </h2>
-  <Link
-    href={`/client-profile/${userId}/feedback`}
-    className="cp-link-all"
-    style={{ fontSize: "0.85rem", fontWeight: 600 }}
-  >
-    View all feedback
-  </Link>
-</header>
+              <h2>
+                <i className="fas fa-star" /> Reviews Given{" "}
+                <small>
+                  {stats.avgBuyerRating != null
+                    ? `avg ${stats.avgBuyerRating}`
+                    : `${reviewsGiven.length}`}
+                </small>
+              </h2>
+            </header>
             <div className="glass-card-body">
               {reviewsGiven.length === 0 ? (
                 <p className="cp-muted-sm" style={{ margin: 0 }}>
@@ -1290,7 +1283,7 @@ export default function ClientProfileClient({
                     <span>Freelancer</span>
                   </div>
                   <Link
-                    href={`/freelancer-profile?id=${p._id}`}
+                    href={`/freelancer-profile/${p._id}`}
                     className="cp-link"
                     onClick={() => setMutualOpen(false)}
                   >
@@ -1298,6 +1291,26 @@ export default function ClientProfileClient({
                   </Link>
                 </div>
               ))}
+              {isOwner && (
+                <div style={{ marginTop: 14, textAlign: "center" }}>
+                  <Link
+                    href="/client-all-friends"
+                    className="cp-link"
+                    onClick={() => setMutualOpen(false)}
+                  >
+                    Manage friends network →
+                  </Link>
+                  <p
+                    style={{
+                      fontSize: "0.75rem",
+                      color: "#94a3b8",
+                      marginTop: 6,
+                    }}
+                  >
+                    List above is freelancers you hired. Friends are separate.
+                  </p>
+                </div>
+              )}
             </div>
           </div>
         </div>
