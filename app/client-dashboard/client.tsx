@@ -518,15 +518,34 @@ export default function ClientDashboardClient() {
               <Link href="/jobs/create" className="cd-btn cd-btn-primary">
                 <i className="fas fa-plus" /> Post a job
               </Link>
-              <Link href="/client-profile" className="cd-avatar-link" title="Your profile">
-                <Image
-                  src={clientAvatar}
-                  alt=""
-                  width={40}
-                  height={40}
-                  className="cd-avatar"
-                />
-              </Link>
+             <Link
+  href={
+    typeof window !== "undefined"
+      ? `/client-profile/${
+          localStorage.getItem("userId") ||
+          localStorage.getItem("id") ||
+          (() => {
+            try {
+              const u = JSON.parse(localStorage.getItem("user") || "{}");
+              return u._id || u.id || "";
+            } catch {
+              return "";
+            }
+          })()
+        }`
+      : "/client-dashboard"
+  }
+  className="cd-avatar-link"
+  title="Your profile"
+>
+  <Image
+    src={clientAvatar}
+    alt=""
+    width={40}
+    height={40}
+    className="cd-avatar"
+  />
+</Link>
             </div>
           </header>
 
