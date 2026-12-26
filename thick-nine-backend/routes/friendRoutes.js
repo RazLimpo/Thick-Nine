@@ -1,6 +1,6 @@
 // routes/friendRoutes.js
 // Mount: app.use("/api/friends", require("./routes/friendRoutes"));
-// Shared by client-profile + freelancer-profile
+// Shared by client-profile + freelancer-profile + client-all-friends
 
 const express = require("express");
 const router = express.Router();
@@ -107,7 +107,8 @@ router.get("/status/:userId", auth, async (req, res) => {
 });
 
 /**
- * GET /api/friends/mine?status=accepted|pending
+ * GET /api/friends/mine?status=accepted|pending|outgoing|all
+ * Normalized peer list for client-all-friends / network UI.
  */
 router.get("/mine", auth, async (req, res) => {
   try {
@@ -116,24 +117,121 @@ router.get("/mine", auth, async (req, res) => {
       return res.status(401).json({ success: false, message: "Unauthorized." });
     }
     const status = String(req.query.status || "accepted");
-    const filter =
-      status === "pending"
-        ? { toUserId: me, status: "pending" }
-        : status === "outgoing"
-          ? { fromUserId: me, status: "pending" }
-          : {
-              status: "accepted",
-              $or: [{ fromUserId: me }, { toUserId: me }],
-            };
+    const userSelect =
+      "fullName displayName avatar profilePicture professionalTitle level location onlineStatus lastSeen lastActiveAt role";
+
+    let filter;
+    if (status === "pending") {
+      filter = { toUserId: me, status: "pending" };
+    } else if (status === "outgoing") {
+      filter = { fromUserId: me, status: "pending" };
+    } else if (status === "all") {
+      filter = {
+        $or: [
+          {
+            status: "accepted",
+            $or: [{ fromUserId: me }, { toUserId: me }],
+          },
+          {
+            status: "pending",
+            $or: [{ fromUserId: me }, { toUserId: me }],
+          },
+        ],
+      };
+    } else {
+      filter = {
+        status: "accepted",
+        $or: [{ fromUserId: me }, { toUserId: me }],
+      };
+    }
 
     const rows = await FriendRequest.find(filter)
       .sort({ updatedAt: -1 })
-      .limit(100)
-      .populate("fromUserId", "fullName displayName avatar profilePicture")
-      .populate("toUserId", "fullName displayName avatar profilePicture")
+      .limit(150)
+      .populate("fromUserId", userSelect)
+      .populate("toUserId", userSelect)
       .lean();
 
-    return res.json({ success: true, friends: rows });
+    const meStr = String(me);
+    const peers = rows
+      .map((r) => {
+        const from = r.fromUserId;
+        const to = r.toUserId;
+        if (!from || !to) return null;
+        const fromId = String(from._id || from);
+        const iAmFrom = fromId === meStr;
+        const peer = iAmFrom ? to : from;
+        if (!peer || !peer._id) return null;
+
+        const loc = peer.location;
+        const location =
+          typeof loc === "string"
+            ? loc
+            : loc
+              ? [loc.city, loc.country].filter(Boolean).join(", ")
+              : "";
+
+        let direction = "friend";
+        if (r.status === "pending") {
+          direction = iAmFrom ? "outgoing" : "incoming";
+        }
+
+        return {
+          requestId: r._id,
+          status: r.status,
+          direction,
+          connectedAt: r.respondedAt || r.updatedAt || r.createdAt,
+          peer: {
+            _id: peer._id,
+            fullName: peer.fullName,
+            displayName: peer.displayName || peer.fullName || "Member",
+            avatar: peer.avatar || peer.profilePicture || "/default-avatar.png",
+            professionalTitle: peer.professionalTitle || "",
+            level: peer.level || "",
+            location,
+            onlineStatus: peer.onlineStatus || "offline",
+            role: peer.role || "",
+            servicesCount: 0,
+          },
+        };
+      })
+      .filter(Boolean);
+
+    try {
+      const Service = require("../models/Service");
+      const freelancerIds = peers.map((p) => p.peer._id).filter(Boolean);
+      if (freelancerIds.length && Service) {
+        const svcCounts = await Service.aggregate([
+          {
+            $match: {
+              sellerId: { $in: freelancerIds },
+              status: { $in: ["active", "paused"] },
+            },
+          },
+          { $group: { _id: "$sellerId", n: { $sum: 1 } } },
+        ]);
+        const map = new Map(svcCounts.map((c) => [String(c._id), c.n]));
+        peers.forEach((p) => {
+          p.peer.servicesCount = map.get(String(p.peer._id)) || 0;
+        });
+      }
+    } catch {
+      /* Service model optional */
+    }
+
+    return res.json({
+      success: true,
+      friends: peers,
+      counts: {
+        accepted: peers.filter((p) => p.status === "accepted").length,
+        pendingIncoming: peers.filter(
+          (p) => p.status === "pending" && p.direction === "incoming"
+        ).length,
+        pendingOutgoing: peers.filter(
+          (p) => p.status === "pending" && p.direction === "outgoing"
+        ).length,
+      },
+    });
   } catch (e) {
     console.error("GET /api/friends/mine", e);
     return res.status(500).json({
@@ -212,7 +310,7 @@ router.post("/request", auth, async (req, res) => {
       type: "friend_request",
       title: "New friend request",
       message: "Someone wants to connect with you on the platform.",
-      link: `/messages`,
+      link: `/client-all-friends`,
     });
 
     return res.status(201).json({
