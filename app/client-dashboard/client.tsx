@@ -221,8 +221,9 @@ export default function ClientDashboardClient() {
   );
   const [clientName, setClientName] = useState("Client");
   const [clientAvatar, setClientAvatar] = useState("/default-avatar.png");
+  const [clientId, setClientId] = useState("");
 
-  useEffect(() => {
+useEffect(() => {
     if (typeof window === "undefined") return;
     try {
       const raw = localStorage.getItem("user");
@@ -230,6 +231,19 @@ export default function ClientDashboardClient() {
         const u = JSON.parse(raw);
         setClientName(u.displayName || u.fullName || u.username || "Client");
         setClientAvatar(u.avatar || "/default-avatar.png");
+        setClientId(
+          String(
+            u._id ||
+              u.id ||
+              localStorage.getItem("userId") ||
+              localStorage.getItem("id") ||
+              ""
+          )
+        );
+      } else {
+        setClientId(
+          localStorage.getItem("userId") || localStorage.getItem("id") || ""
+        );
       }
     } catch {
       /* ignore */
@@ -518,23 +532,9 @@ export default function ClientDashboardClient() {
               <Link href="/jobs/create" className="cd-btn cd-btn-primary">
                 <i className="fas fa-plus" /> Post a job
               </Link>
-             <Link
-  href={
-    typeof window !== "undefined"
-      ? `/client-profile/${
-          localStorage.getItem("userId") ||
-          localStorage.getItem("id") ||
-          (() => {
-            try {
-              const u = JSON.parse(localStorage.getItem("user") || "{}");
-              return u._id || u.id || "";
-            } catch {
-              return "";
-            }
-          })()
-        }`
-      : "/client-dashboard"
-  }
+             
+              <Link
+  href={clientId ? `/client-profile/${clientId}` : "/client-settings"}
   className="cd-avatar-link"
   title="Your profile"
 >
@@ -546,6 +546,7 @@ export default function ClientDashboardClient() {
     className="cd-avatar"
   />
 </Link>
+              
             </div>
           </header>
 
