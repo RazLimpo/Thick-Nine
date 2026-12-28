@@ -11,6 +11,8 @@ type SectionId =
   | "financials"
   | "tracking"
   | "security"
+  | "notifications"
+  | "privacy"
   | "marketing"
   | "profile-strength";
 
@@ -39,8 +41,20 @@ const SECTION_META: Record<
   security: {
     title: "security-access",
     color: "#ffa502",
-    label: "Security & Access",
+    label: "Security & Login",
     icon: "fa-lock",
+  },
+  notifications: {
+    title: "notifications",
+    color: "#a55eea",
+    label: "Notifications",
+    icon: "fa-bell",
+  },
+  privacy: {
+    title: "privacy-data",
+    color: "#778ca3",
+    label: "Privacy & Data",
+    icon: "fa-user-shield",
   },
   marketing: {
     title: "marketing-kit",
@@ -181,6 +195,24 @@ export default function AffiliateSettingsClient() {
   const [socialAccounts, setSocialAccounts] = useState<SocialAccount[]>([]);
   const [socialOpen, setSocialOpen] = useState(false);
 
+  // Password / login history
+  const [pwdOpen, setPwdOpen] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [loginActivity, setLoginActivity] = useState<
+    { _id?: string; ip?: string; device?: string; success?: boolean; createdAt?: string }[]
+  >([]);
+  const [activityLoading, setActivityLoading] = useState(false);
+
+  // Notifications
+  const [emailOrders, setEmailOrders] = useState(true);
+  const [appOrders, setAppOrders] = useState(true);
+  const [marketingNotif, setMarketingNotif] = useState(false);
+
+  // Privacy
+  const [publicProfilePrivacy, setPublicProfilePrivacy] = useState(true);
+
   // API keys
   const [apiKeys, setApiKeys] = useState<ApiKeyRow[]>([]);
   const [newRawKey, setNewRawKey] = useState<string | null>(null);
@@ -256,6 +288,11 @@ export default function AffiliateSettingsClient() {
         setReferralCode(u.referralCode || "");
         setTwoFactorEnabled(Boolean(u.twoFactorEnabled));
         setMyUserId(String(u._id || u.id || ""));
+        setEmailOrders(u.notifications?.emailOrders !== false);
+        setAppOrders(u.notifications?.appOrders !== false);
+        setMarketingNotif(Boolean(u.notifications?.marketing));
+        setPublicProfilePrivacy(u.settings?.publicProfile !== false);
+        setPublicProfile(u.settings?.publicProfile !== false);
         setAvatarUrl(u.avatar || "");
         setTagline(u.tagline || u.affiliateProfile?.tagline || "");
         const niches = u.affiliateProfile?.niches || u.niches || [];
@@ -534,6 +571,121 @@ export default function AffiliateSettingsClient() {
       );
     } catch {
       showToast("Network error.", "removed");
+    }
+  };
+
+  const submitPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newPassword.length < 8) {
+      showToast("Password must be at least 8 characters.", "removed");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      showToast("New passwords do not match.", "removed");
+      return;
+    }
+    try {
+      const res = await fetch("/api/users/profile", {
+        method: "PUT",
+        credentials: "include",
+        headers: {
+          ...getAuthHeaders(),
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast(data.message || "Could not change password.", "removed");
+        return;
+      }
+      showToast("Password updated.", "success");
+      setPwdOpen(false);
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+    } catch {
+      showToast("Network error.", "removed");
+    }
+  };
+
+  const loadLoginActivity = async () => {
+    setActivityLoading(true);
+    try {
+      const res = await fetch("/api/client/login-activity?limit=20", {
+        credentials: "include",
+        headers: getAuthHeaders(),
+        cache: "no-store",
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && Array.isArray(data.activity)) {
+        setLoginActivity(data.activity);
+      } else {
+        showToast(data.message || "Could not load activity.", "removed");
+      }
+    } catch {
+      showToast("Network error loading activity.", "removed");
+    } finally {
+      setActivityLoading(false);
+    }
+  };
+
+  const saveNotifications = async () => {
+    setSaving(true);
+    try {
+      const res = await fetch("/api/users/profile", {
+        method: "PUT",
+        credentials: "include",
+        headers: {
+          ...getAuthHeaders(),
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          notifications: {
+            emailOrders,
+            appOrders,
+            marketing: marketingNotif,
+          },
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast(data.message || "Could not save notifications.", "removed");
+        return;
+      }
+      showToast("Notification preferences saved.", "success");
+    } catch {
+      showToast("Network error.", "removed");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const savePrivacy = async () => {
+    setSaving(true);
+    try {
+      const res = await fetch("/api/users/profile", {
+        method: "PUT",
+        credentials: "include",
+        headers: {
+          ...getAuthHeaders(),
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          settings: { publicProfile: publicProfilePrivacy },
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast(data.message || "Could not save privacy.", "removed");
+        return;
+      }
+      setPublicProfile(publicProfilePrivacy);
+      showToast("Privacy settings saved.", "success");
+    } catch {
+      showToast("Network error.", "removed");
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -845,6 +997,22 @@ export default function AffiliateSettingsClient() {
                 </a>
               ))}
             </nav>
+            <div style={{ marginTop: 16, padding: "0 8px" }}>
+              <Link
+                href="/help/affiliate"
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 8,
+                  fontSize: "0.88rem",
+                  fontWeight: 600,
+                  color: "#64748b",
+                  textDecoration: "none",
+                }}
+              >
+                <i className="fas fa-question-circle" /> Help &amp; Support
+              </Link>
+            </div>
           </div>
 
           <Link href="/affiliate-dashboard" className="return-widget">
@@ -1574,6 +1742,63 @@ export default function AffiliateSettingsClient() {
 
             <div className="aff-card settings-island">
               <div className="island-header">
+                <h3>Password</h3>
+              </div>
+              <div className="security-flex-row">
+                <div className="security-info-text">
+                  <strong>Login password</strong>
+                  <p>Update your password regularly to protect your account and earnings.</p>
+                </div>
+                <button
+                  type="button"
+                  className="btn-main-red"
+                  onClick={() => setPwdOpen(true)}
+                >
+                  Change Password
+                </button>
+              </div>
+            </div>
+
+            <div className="aff-card settings-island">
+              <div className="island-header">
+                <h3>Login History</h3>
+              </div>
+              <p className="input-hint">Recent sign-ins on your account.</p>
+              <button
+                type="button"
+                className="btn-glass-small"
+                style={{ color: "#333", border: "1px solid #ccc", marginBottom: 12 }}
+                onClick={loadLoginActivity}
+                disabled={activityLoading}
+              >
+                {activityLoading ? "Loading…" : "View Activity Log"}
+              </button>
+              {loginActivity.length > 0 && (
+                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                  {loginActivity.map((row) => (
+                    <div
+                      key={row._id || row.createdAt}
+                      className="aff-card"
+                      style={{ padding: "10px 14px" }}
+                    >
+                      <strong>
+                        {(row.device || "device").toUpperCase()} ·{" "}
+                        {row.success === false ? "Failed" : "OK"}
+                      </strong>
+                      <div className="input-hint" style={{ margin: 0 }}>
+                        {row.ip || "—"} ·{" "}
+                        {row.createdAt
+                          ? new Date(row.createdAt).toLocaleString()
+                          : ""}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="aff-card settings-island">
+              <div className="island-header">
                 <h3>Two-Factor Authentication</h3>
                 <span
                   className={`tag-status ${
@@ -1674,6 +1899,119 @@ export default function AffiliateSettingsClient() {
                   </button>
                 </div>
               </div>
+            </div>
+          </section>
+
+          {/* NOTIFICATIONS */}
+          <section
+            id="notifications"
+            className="settings-page-section"
+            style={{ display: section === "notifications" ? "block" : "none" }}
+          >
+            <div className="intro-glass-card">
+              <div className="intro-image-blur">
+                <i className="fas fa-bell" />
+              </div>
+              <div className="intro-text">
+                <h2>Notifications</h2>
+                <p>Control email and in-app alerts for commissions, payouts, and product updates.</p>
+              </div>
+            </div>
+
+            <div className="aff-card settings-island">
+              <div className="island-header">
+                <h3>Activity alerts</h3>
+              </div>
+              <label className="input-hint" style={{ display: "flex", gap: 10, alignItems: "center", marginBottom: 12 }}>
+                <input
+                  type="checkbox"
+                  checked={emailOrders}
+                  onChange={(e) => setEmailOrders(e.target.checked)}
+                />
+                Email me about commission and conversion activity
+              </label>
+              <label className="input-hint" style={{ display: "flex", gap: 10, alignItems: "center", marginBottom: 12 }}>
+                <input
+                  type="checkbox"
+                  checked={appOrders}
+                  onChange={(e) => setAppOrders(e.target.checked)}
+                />
+                In-app alerts for payout status and network updates
+              </label>
+              <label className="input-hint" style={{ display: "flex", gap: 10, alignItems: "center", marginBottom: 16 }}>
+                <input
+                  type="checkbox"
+                  checked={marketingNotif}
+                  onChange={(e) => setMarketingNotif(e.target.checked)}
+                />
+                Occasional product tips and promotions
+              </label>
+              <button
+                type="button"
+                className="btn-main-red"
+                disabled={saving}
+                onClick={saveNotifications}
+              >
+                {saving ? "Saving…" : "Save notification prefs"}
+              </button>
+            </div>
+          </section>
+
+          {/* PRIVACY */}
+          <section
+            id="privacy"
+            className="settings-page-section"
+            style={{ display: section === "privacy" ? "block" : "none" }}
+          >
+            <div className="intro-glass-card">
+              <div className="intro-image-blur">
+                <i className="fas fa-user-shield" />
+              </div>
+              <div className="intro-text">
+                <h2>Privacy &amp; Data</h2>
+                <p>Control how your affiliate profile appears and manage account data.</p>
+              </div>
+            </div>
+
+            <div className="aff-card settings-island">
+              <div className="island-header">
+                <h3>Profile visibility</h3>
+              </div>
+              <label className="input-hint" style={{ display: "flex", gap: 10, alignItems: "center", marginBottom: 12 }}>
+                <input
+                  type="checkbox"
+                  checked={publicProfilePrivacy}
+                  onChange={(e) => setPublicProfilePrivacy(e.target.checked)}
+                />
+                Public affiliate profile (discoverable on the platform)
+              </label>
+              <p className="input-hint">
+                Turning this off hides your public affiliate page from search and listings; logged-in partners may still see limited info.
+              </p>
+              <button
+                type="button"
+                className="btn-main-red"
+                disabled={saving}
+                onClick={savePrivacy}
+              >
+                {saving ? "Saving…" : "Save privacy settings"}
+              </button>
+            </div>
+
+            <div className="aff-card settings-island danger-zone-border">
+              <div className="island-header">
+                <h3 style={{ color: "#d63031" }}>Account data</h3>
+              </div>
+              <p className="input-hint">
+                Export is planned. Closing the account signs you out and deactivates access (same as Security → Danger Zone).
+              </p>
+              <button
+                type="button"
+                className="btn-outline-full"
+                onClick={() => showToast("Data export will be available soon.", "info")}
+              >
+                Export Data (.zip)
+              </button>
             </div>
           </section>
 
@@ -2059,6 +2397,70 @@ export default function AffiliateSettingsClient() {
                 </div>
               ))}
             </div>
+          </div>
+        </div>
+      )}
+
+      {pwdOpen && (
+        <div
+          className="glass-modal-overlay"
+          style={{ display: "flex" }}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setPwdOpen(false);
+          }}
+        >
+          <div className="glass-modal-content">
+            <div className="modal-header">
+              <h3>Change Password</h3>
+              <button
+                type="button"
+                className="close-modal"
+                style={{
+                  background: "none",
+                  border: "none",
+                  color: "white",
+                  fontSize: "2rem",
+                  cursor: "pointer",
+                }}
+                onClick={() => setPwdOpen(false)}
+              >
+                &times;
+              </button>
+            </div>
+            <form onSubmit={submitPassword}>
+              <div className="input-group-glass" style={{ flexDirection: "column", marginBottom: 12 }}>
+                <label>Current Password</label>
+                <input
+                  type="password"
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="input-group-glass" style={{ flexDirection: "column", marginBottom: 12 }}>
+                <label>New Password</label>
+                <input
+                  type="password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  required
+                  minLength={8}
+                />
+              </div>
+              <div className="input-group-glass" style={{ flexDirection: "column", marginBottom: 16 }}>
+                <label>Confirm New Password</label>
+                <input
+                  type="password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  required
+                  minLength={8}
+                />
+              </div>
+              <button type="submit" className="btn-main-red">
+                Update Password
+              </button>
+            </form>
           </div>
         </div>
       )}

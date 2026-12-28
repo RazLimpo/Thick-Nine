@@ -752,7 +752,7 @@ export default function ClientSettingsClient() {
               ))}
               <li className="separator" />
               <li>
-                <Link href="/about">
+                <Link href="/help/buying">
                   <i className="fas fa-question-circle" /> Help & Support
                 </Link>
               </li>
