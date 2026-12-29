@@ -11,6 +11,7 @@ type PanelId =
   | "payout-panel"
   | "security-panel"
   | "notifications-panel"
+  | "privacy-panel"
   | "legal-panel";
 
 type ProfileData = {
@@ -130,10 +131,20 @@ export default function FreelancerSettingsClient() {
   const [twoFactorEnabled, setTwoFactorEnabled] = useState(false);
   const [twoFactorPassword, setTwoFactorPassword] = useState("");
 
-  // Password (local form only until endpoint exists)
+  // Password
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+
+  // Login history
+  const [loginActivity, setLoginActivity] = useState<
+    { _id?: string; ip?: string; device?: string; success?: boolean; createdAt?: string }[]
+  >([]);
+  const [activityLoading, setActivityLoading] = useState(false);
+
+  // Privacy
+  const [profileVisibility, setProfileVisibility] = useState(true);
+  const [showOnlineStatus, setShowOnlineStatus] = useState(true);
 
   const getAuthHeaders = (json = false): Record<string, string> => {
     const headers: Record<string, string> = { Accept: "application/json" };
@@ -230,6 +241,9 @@ export default function FreelancerSettingsClient() {
         : []
     );
     setTwoFactorEnabled(Boolean(p.twoFactorEnabled));
+    const st = p.settings || {};
+    setProfileVisibility(st.publicProfile !== false && p.profileVisibility !== false);
+    setShowOnlineStatus(st.showOnlineStatus !== false);
   }, []);
 
   const loadProfile = useCallback(async () => {
@@ -281,6 +295,7 @@ export default function FreelancerSettingsClient() {
       "payout-panel",
       "security-panel",
       "notifications-panel",
+      "privacy-panel",
       "legal-panel",
     ];
     if (hash && valid.includes(hash)) {
@@ -520,14 +535,11 @@ export default function FreelancerSettingsClient() {
     }
     setSaving(true);
     try {
-      const res = await fetch("/api/auth/change-password", {
-        method: "POST",
+      const res = await fetch("/api/users/profile", {
+        method: "PUT",
         credentials: "include",
         headers: getAuthHeaders(true),
-        body: JSON.stringify({
-          currentPassword,
-          newPassword,
-        }),
+        body: JSON.stringify({ currentPassword, newPassword }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -542,6 +554,82 @@ export default function FreelancerSettingsClient() {
       showToast("Network error", "removed");
     } finally {
       setSaving(false);
+    }
+  };
+
+  const loadLoginActivity = async () => {
+    setActivityLoading(true);
+    try {
+      const res = await fetch("/api/client/login-activity?limit=20", {
+        credentials: "include",
+        headers: getAuthHeaders(),
+        cache: "no-store",
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && Array.isArray(data.activity)) {
+        setLoginActivity(data.activity);
+      } else {
+        showToast(data.message || "Could not load activity", "removed");
+      }
+    } catch {
+      showToast("Network error loading activity", "removed");
+    } finally {
+      setActivityLoading(false);
+    }
+  };
+
+  const savePrivacy = async () => {
+    setSaving(true);
+    try {
+      const res = await fetch("/api/users/profile", {
+        method: "PUT",
+        credentials: "include",
+        headers: getAuthHeaders(true),
+        body: JSON.stringify({
+          settings: {
+            publicProfile: profileVisibility,
+            showOnlineStatus,
+          },
+          profileVisibility,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast(data.message || "Could not save privacy settings", "removed");
+        return;
+      }
+      showToast("Privacy settings saved", "success");
+    } catch {
+      showToast("Network error", "removed");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const deactivateAccount = async () => {
+    if (
+      !confirm(
+        "Deactivate your account? You will be signed out. Support can reactivate later."
+      )
+    ) {
+      return;
+    }
+    try {
+      const res = await fetch("/api/client/deactivate", {
+        method: "POST",
+        credentials: "include",
+        headers: getAuthHeaders(true),
+        body: JSON.stringify({ confirm: true }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast(data.message || "Deactivation failed", "removed");
+        return;
+      }
+      showToast("Account deactivated", "info");
+      signOut();
+    } catch {
+      showToast("Network error", "removed");
     }
   };
 
@@ -625,6 +713,18 @@ export default function FreelancerSettingsClient() {
                     <i className="fas fa-bell" /> Notifications
                   </a>
                 </li>
+                <li className={activePanel === "privacy-panel" ? "active" : ""}>
+                  <a
+                    href="#privacy-panel"
+                    data-target="privacy-panel"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      switchPanel("privacy-panel");
+                    }}
+                  >
+                    <i className="fas fa-user-shield" /> Privacy & Data
+                  </a>
+                </li>
                 <li className={activePanel === "legal-panel" ? "active" : ""}>
                   <a
                     href="#legal-panel"
@@ -637,8 +737,7 @@ export default function FreelancerSettingsClient() {
                     <i className="fas fa-file-contract" /> Legal & Tax Info
                   </a>
                 </li>
-                
-                   <li>
+                <li>
                   <a
                     href="/freelancer-partners"
                     onClick={(e) => {
@@ -649,7 +748,17 @@ export default function FreelancerSettingsClient() {
                     <i className="fas fa-handshake" /> Marketing partners
                   </a>
                 </li>
-                
+                <li>
+                  <a
+                    href="/help/selling"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      router.push("/help/selling");
+                    }}
+                  >
+                    <i className="fas fa-question-circle" /> Help & Support
+                  </a>
+                </li>
               </ul>
 
               <button
@@ -1463,8 +1572,7 @@ export default function FreelancerSettingsClient() {
                         }
                         setSaving(true);
                         try {
-                          // Verify password via change-password no-op is not ideal;
-                          // we toggle flag; login challenge enforces 2FA later.
+                          // Toggle flag; login challenge enforces 2FA at sign-in.
                           const next = !twoFactorEnabled;
                           const res = await fetch("/api/users/profile", {
                             method: "PUT",
@@ -1502,6 +1610,108 @@ export default function FreelancerSettingsClient() {
                       {twoFactorEnabled ? "Disable 2FA" : "Enable 2FA"}
                     </button>
                   </div>
+                  <div className="setting-block">
+                    <h3>Login History</h3>
+                    <p>Recent sign-ins on your account.</p>
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      onClick={loadLoginActivity}
+                      disabled={activityLoading}
+                    >
+                      {activityLoading ? "Loading…" : "View Activity Log"}
+                    </button>
+                    {loginActivity.length > 0 && (
+                      <div style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 8 }}>
+                        {loginActivity.map((row) => (
+                          <div
+                            key={row._id || row.createdAt}
+                            style={{
+                              border: "1px solid #eee",
+                              borderRadius: 8,
+                              padding: "10px 12px",
+                            }}
+                          >
+                            <strong>
+                              {(row.device || "device").toUpperCase()} ·{" "}
+                              {row.success === false ? "Failed" : "OK"}
+                            </strong>
+                            <div style={{ fontSize: "0.85rem", color: "#64748b" }}>
+                              {row.ip || "—"} ·{" "}
+                              {row.createdAt
+                                ? new Date(row.createdAt).toLocaleString()
+                                : ""}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </section>
+
+              {/* ========== PRIVACY ========== */}
+              <section
+                id="privacy-panel"
+                className={`settings-page-container content-panel${
+                  activePanel === "privacy-panel" ? " active" : " hidden"
+                }`}
+              >
+                <h1>Privacy & Data</h1>
+                <p className="section-subheading">
+                  Control profile visibility and how your presence appears to others.
+                </p>
+
+                <div className="content-card">
+                  <div className="form-group status-toggle-switch">
+                    <input
+                      type="checkbox"
+                      id="profile-visibility"
+                      checked={profileVisibility}
+                      onChange={(e) => setProfileVisibility(e.target.checked)}
+                    />
+                    <label htmlFor="profile-visibility">
+                      Public profile visible in search and marketplace
+                    </label>
+                  </div>
+                  <div className="form-group status-toggle-switch">
+                    <input
+                      type="checkbox"
+                      id="show-online-status"
+                      checked={showOnlineStatus}
+                      onChange={(e) => setShowOnlineStatus(e.target.checked)}
+                    />
+                    <label htmlFor="show-online-status">
+                      Show online status to other users
+                    </label>
+                  </div>
+                  <p style={{ fontSize: "0.9rem", color: "#64748b", marginBottom: 16 }}>
+                    Hiding online status respects the same preference used by presence
+                    dots across the site.
+                  </p>
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={savePrivacy}
+                    disabled={saving}
+                  >
+                    {saving ? "Saving…" : "Save privacy settings"}
+                  </button>
+                </div>
+
+                <div className="content-card" style={{ marginTop: 16 }}>
+                  <h3>Account deactivation</h3>
+                  <p style={{ color: "#64748b", marginBottom: 12 }}>
+                    Permanently close access until support reactivates the account.
+                  </p>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    style={{ color: "#b91c1c", borderColor: "#fecaca" }}
+                    onClick={deactivateAccount}
+                  >
+                    <i className="fas fa-trash-alt" /> Deactivate Account
+                  </button>
                 </div>
               </section>
 

@@ -456,6 +456,10 @@ export default function ClientSettingsClient() {
 
   const submitPassword = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!currentPassword) {
+      showToast("Enter your current password.", "removed");
+      return;
+    }
     if (newPassword.length < 8) {
       showToast("Password must be at least 8 characters.", "removed");
       return;
@@ -631,22 +635,30 @@ export default function ClientSettingsClient() {
 
   const toggle2FA = async (enabled: boolean) => {
     try {
-      const res = await fetch("/api/client/2fa", {
-        method: "POST",
+      // Canonical path (same as freelancer): PUT /api/users/profile
+      const res = await fetch("/api/users/profile", {
+        method: "PUT",
         credentials: "include",
         headers: {
           ...getAuthHeaders(),
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ enabled }),
+        body: JSON.stringify({ twoFactorEnabled: enabled }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         showToast(data.message || "Could not update 2FA.", "removed");
         return;
       }
-      setTwoFactorEnabled(!!data.twoFactorEnabled);
-      showToast(data.message || (enabled ? "2FA enabled." : "2FA disabled."), "success");
+      const next =
+        data.user?.twoFactorEnabled ??
+        data.twoFactorEnabled ??
+        enabled;
+      setTwoFactorEnabled(Boolean(next));
+      showToast(
+        enabled ? "2FA enabled on your account." : "2FA disabled.",
+        "success"
+      );
     } catch {
       showToast("Network error.", "removed");
     }
@@ -1205,18 +1217,15 @@ export default function ClientSettingsClient() {
                   Status: {twoFactorEnabled ? "Enabled" : "Not enabled yet"}
                 </p>
                 <p className="form-help-text">
-                  2FA setup at login is queued (same as freelancer settings).
+                  When enabled, login requires the email OTP challenge (header flow).
                 </p>
                 <button
                   type="button"
                   className="btn btn-secondary"
                   onClick={() => toggle2FA(!twoFactorEnabled)}
                 >
-                  {twoFactorEnabled ? "Disable 2FA flag" : "Enable 2FA flag"}
+                  {twoFactorEnabled ? "Disable 2FA" : "Enable 2FA"}
                 </button>
-                <p className="form-help-text">
-                  Login OTP challenge is still wired later in the header login flow.
-                </p>
               </div>
 
               <div className="setting-block">
@@ -1224,7 +1233,7 @@ export default function ClientSettingsClient() {
                   <i className="fas fa-history" /> Login History
                 </h3>
                 <p className="form-help-text">
-                  Activity log endpoint is not live yet.
+                  Recent sign-ins on your account (after successful logins are recorded).
                 </p>
                 <button
                   type="button"
