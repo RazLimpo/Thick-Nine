@@ -1639,33 +1639,16 @@ export default function ClientSettingsClient() {
       </div>
 
       {/* Password modal */}
-    {pwdOpen && (
+      {pwdOpen && (
   <div
     id="password-reset-modal"
-    className="modal-overlay active"
-    style={{
-      display: "flex",
-      position: "fixed",
-      inset: 0,
-      zIndex: 9999,
-      alignItems: "center",
-      justifyContent: "center",
-      background: "rgba(15, 23, 42, 0.55)",
-    }}
+    className="settings-modal-overlay active"
     onClick={(e) => {
       if (e.target === e.currentTarget) setPwdOpen(false);
     }}
   >
     <div
-      className="modal-content"
-      style={{
-        background: "#fff",
-        borderRadius: 12,
-        padding: 24,
-        maxWidth: 420,
-        width: "90%",
-        boxShadow: "0 20px 50px rgba(0,0,0,0.2)",
-      }}
+      className="settings-modal-content"
       onClick={(e) => e.stopPropagation()}
     >
       <button
