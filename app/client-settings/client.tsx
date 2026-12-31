@@ -1639,62 +1639,87 @@ export default function ClientSettingsClient() {
       </div>
 
       {/* Password modal */}
-      {pwdOpen && (
-        <div
-          id="password-reset-modal"
-          className="modal-overlay"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setPwdOpen(false);
-          }}
-        >
-          <div className="modal-content">
-            <button
-              type="button"
-              className="close-btn"
-              onClick={() => setPwdOpen(false)}
-              aria-label="Close"
-            >
-              &times;
-            </button>
-            <h3>Change Your Password</h3>
-            <form onSubmit={submitPassword}>
-              <div className="form-group">
-                <label htmlFor="current-password">Current Password</label>
-                <input
-                  type="password"
-                  id="current-password"
-                  value={currentPassword}
-                  onChange={(e) => setCurrentPassword(e.target.value)}
-                  required
-                />
-              </div>
-              <div className="form-group">
-                <label htmlFor="new-password">New Password</label>
-                <input
-                  type="password"
-                  id="new-password"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  required
-                />
-              </div>
-              <div className="form-group">
-                <label htmlFor="confirm-password">Confirm New Password</label>
-                <input
-                  type="password"
-                  id="confirm-password"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  required
-                />
-              </div>
-              <button type="submit" className="btn btn-primary">
-                Update Password
-              </button>
-            </form>
-          </div>
+    {pwdOpen && (
+  <div
+    id="password-reset-modal"
+    className="modal-overlay active"
+    style={{
+      display: "flex",
+      position: "fixed",
+      inset: 0,
+      zIndex: 9999,
+      alignItems: "center",
+      justifyContent: "center",
+      background: "rgba(15, 23, 42, 0.55)",
+    }}
+    onClick={(e) => {
+      if (e.target === e.currentTarget) setPwdOpen(false);
+    }}
+  >
+    <div
+      className="modal-content"
+      style={{
+        background: "#fff",
+        borderRadius: 12,
+        padding: 24,
+        maxWidth: 420,
+        width: "90%",
+        boxShadow: "0 20px 50px rgba(0,0,0,0.2)",
+      }}
+      onClick={(e) => e.stopPropagation()}
+    >
+      <button
+        type="button"
+        className="close-btn"
+        onClick={() => setPwdOpen(false)}
+        aria-label="Close"
+      >
+        &times;
+      </button>
+      <h3>Change Your Password</h3>
+      <form onSubmit={submitPassword}>
+        <div className="form-group">
+          <label htmlFor="current-password">Current Password</label>
+          <input
+            type="password"
+            id="current-password"
+            value={currentPassword}
+            onChange={(e) => setCurrentPassword(e.target.value)}
+            required
+            autoComplete="current-password"
+          />
         </div>
-      )}
+        <div className="form-group">
+          <label htmlFor="new-password">New Password</label>
+          <input
+            type="password"
+            id="new-password"
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+            required
+            minLength={8}
+            autoComplete="new-password"
+          />
+        </div>
+        <div className="form-group">
+          <label htmlFor="confirm-password">Confirm New Password</label>
+          <input
+            type="password"
+            id="confirm-password"
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            required
+            minLength={8}
+            autoComplete="new-password"
+          />
+        </div>
+        <button type="submit" className="btn btn-primary">
+          Update Password
+        </button>
+      </form>
+    </div>
+  </div>
+)}
 
       <div id="toast-container" />
     </main>
